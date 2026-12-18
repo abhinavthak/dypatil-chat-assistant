@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DY Patil Online BCA: admissions assistant prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --brand: #9f1c34;
+    --brand-dark: #7d1428;
+    --brand-tint: #fbeef1;
+    --ink: #1f1f23;
+    --ink-2: #55565e;
+    --ink-3: #8a8b93;
+    --line: #e6e6ea;
+    --bg: #f6f6f8;
+    --ok: #1d7a4a;
+    --ok-tint: #eaf6ef;
+    --warn: #b35c00;
+    --warn-tint: #fff4dd;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Poppins, system-ui, sans-serif; color: var(--ink); background: #fff; }
+  button { font: inherit; cursor: pointer; }
+  input, select { font: inherit; }
+
+  /* ---------- Demo controls ---------- */
+  .demo-bar { position: sticky; top: 0; z-index: 60; display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center;
+    padding: 8px 18px; background: #1f1f23; color: #e9e9ee; font-size: 12.5px; }
+  .demo-bar b { color: #fff; font-weight: 600; letter-spacing: .02em; }
+  .demo-bar label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .demo-bar select { background: #2c2c33; color: #fff; border: 1px solid #44444d; border-radius: 6px; padding: 3px 6px; font-size: 12px; }
+  .demo-bar button { background: #2c2c33; color: #fff; border: 1px solid #44444d; border-radius: 6px; padding: 4px 10px; font-size: 12px; }
+  .demo-bar button:hover { background: #3a3a43; }
+  .demo-bar .spacer { flex: 1; }
+  .toggle { position: relative; width: 30px; height: 17px; background: #55555f; border-radius: 99px; transition: .2s; }
+  .toggle::after { content: ""; position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: 50%; background: #fff; transition: .2s; }
+  input:checked + .toggle { background: #2fa66a; }
+  input:checked + .toggle::after { left: 15px; }
+  .demo-bar input[type=checkbox] { display: none; }
+
+  /* ---------- Page mock ---------- */
+  .site-top { display: flex; align-items: center; justify-content: space-between; padding: 14px 6vw; gap: 20px; }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--brand); line-height: 1.05; font-size: 14px; }
+  .logo small { display: block; font-size: 10px; letter-spacing: .2em; color: var(--ink-2); font-weight: 500; }
+  .site-actions { display: flex; gap: 10px; align-items: center; }
+  .btn-outline { border: 1.5px solid var(--ink); background: #fff; border-radius: 99px; padding: 7px 16px; font-weight: 600; font-size: 13px; }
+  .btn-brand { border: 0; background: var(--brand); color: #fff; border-radius: 99px; padding: 9px 18px; font-weight: 600; font-size: 13px; }
+  .site-nav { background: var(--brand); display: flex; justify-content: space-around; padding: 12px 6vw; color: #fff; font-size: 14px; font-weight: 600; flex-wrap: wrap; gap: 8px; }
+  .hero { margin: 0 6vw; border-radius: 18px; min-height: 330px; padding: 56px 48px; color: #fff; display: flex; flex-direction: column; justify-content: center; gap: 16px;
+    background: linear-gradient(110deg, rgba(70,10,22,.92), rgba(120,30,50,.72)), repeating-linear-gradient(45deg, #5a1a26 0 18px, #642030 18px 36px); }
+  .hero .tag { align-self: flex-start; background: var(--brand); padding: 6px 14px; font-weight: 600; font-size: 14px; border-radius: 4px; }
+  .hero h1 { margin: 0; font-size: clamp(24px, 3.2vw, 38px); font-weight: 600; }
+  .hero .btn-brand { align-self: flex-start; border-radius: 6px; }
+  .content { display: grid; grid-template-columns: 1fr 340px; gap: 40px; padding: 40px 6vw 140px; }
+  .content h2 { margin-top: 0; font-weight: 600; }
+  .content p { color: var(--ink-2); line-height: 1.7; font-size: 14.5px; }
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 24px 0; }
+  .fact { border: 1px solid var(--line); border-radius: 12px; padding: 14px; font-size: 13px; color: var(--ink-2); }
+  .fact b { display: block; color: var(--ink); font-size: 17px; margin-top: 4px; }
+  .page-form { border: 1px solid var(--line); border-radius: 14px; padding: 22px; align-self: start; position: sticky; top: 60px; }
+  .page-form h3 { margin: 0 0 4px; text-align: center; }
+  .page-form p { text-align: center; margin: 0 0 14px; font-size: 13px; }
+  .fake-input { border: 1px solid var(--line); border-radius: 8px; padding: 11px 12px; margin-bottom: 10px; font-size: 13px; color: var(--ink-3); }
+  .page-form .btn-brand { width: 100%; border-radius: 8px; opacity: .55; }
+  @media (max-width: 860px) { .content { grid-template-columns: 1fr; } .facts { grid-template-columns: 1fr 1fr; } .site-nav { display: none; } .hero { padding: 36px 24px; } }
+
+  /* ---------- Launcher & nudge ---------- */
+  .launcher { position: fixed; right: 22px; bottom: 22px; z-index: 50; width: 60px; height: 60px; border-radius: 50%; border: 0; background: var(--brand); color: #fff;
+    box-shadow: 0 10px 28px rgba(159,28,52,.35); display: grid; place-items: center; transition: transform .2s; }
+  .launcher:hover { transform: scale(1.06); }
+  .launcher svg { width: 28px; height: 28px; }
+  .launcher .dot { position: absolute; top: 4px; right: 4px; width: 13px; height: 13px; border-radius: 50%; background: #2fa66a; border: 2px solid #fff; }
+  .nudge { position: fixed; right: 22px; bottom: 96px; z-index: 50; width: 300px; background: #fff; border-radius: 16px; box-shadow: 0 14px 40px rgba(20,20,30,.18);
+    padding: 14px 14px 12px; border: 1px solid var(--line); animation: pop .3s ease; }
+  .nudge .who { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--ink-3); margin-bottom: 6px; }
+  .nudge p { margin: 0 0 10px; font-size: 14px; line-height: 1.5; }
+  .nudge .x { position: absolute; top: 8px; right: 8px; border: 0; background: none; color: var(--ink-3); padding: 4px; }
+  .nudge .chips { margin: 0; }
+  @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+
+  /* ---------- Chat panel ---------- */
+  .panel { position: fixed; right: 22px; bottom: 22px; z-index: 55; width: 392px; height: min(680px, calc(100vh - 90px)); background: var(--bg); border-radius: 20px;
+    box-shadow: 0 24px 60px rgba(20,20,30,.28); display: flex; flex-direction: column; overflow: hidden; animation: pop .25s ease; }
+  .panel[hidden], .nudge[hidden], .launcher[hidden] { display: none; }
+  @media (max-width: 520px) { .panel { right: 0; bottom: 0; width: 100vw; height: 100dvh; border-radius: 0; } .nudge { right: 12px; left: 12px; width: auto; } }
+  .p-head { background: var(--brand); color: #fff; padding: 14px 14px 12px 16px; display: flex; align-items: center; gap: 11px; }
+  .p-head .av { width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,.16); display: grid; place-items: center; flex: none; }
+  .p-head .av svg { width: 22px; height: 22px; }
+  .p-head .t { flex: 1; min-width: 0; }
+  .p-head .t b { display: block; font-size: 15px; font-weight: 600; }
+  .p-head .t span { font-size: 11.5px; opacity: .85; display: flex; align-items: center; gap: 5px; }
+  .p-head .t span i { width: 7px; height: 7px; border-radius: 50%; background: #6fe3a5; display: inline-block; }
+  .p-head .t span i.off { background: #f0b34a; }
+  .icon-btn { border: 0; background: transparent; color: #fff; width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; }
+  .icon-btn:hover { background: rgba(255,255,255,.14); }
+  .icon-btn svg { width: 19px; height: 19px; }
+  .ctx { background: #fff; border-bottom: 1px solid var(--line); padding: 7px 16px; font-size: 11.5px; color: var(--ink-2); display: flex; align-items: center; gap: 6px; }
+  .ctx svg { width: 14px; height: 14px; color: var(--brand); }
+  .stream { flex: 1; overflow-y: auto; padding: 16px 14px 8px; display: flex; flex-direction: column; gap: 8px; scroll-behavior: smooth; }
+  .stream > * { flex-shrink: 0; }
+  .row { display: flex; gap: 8px; align-items: flex-end; animation: pop .25s ease; }
+  .row.me { justify-content: flex-end; }
+  .row .mini { width: 26px; height: 26px; border-radius: 50%; background: var(--brand-tint); color: var(--brand); display: grid; place-items: center; flex: none; font-size: 10.5px; font-weight: 700; }
+  .row .mini svg { width: 15px; height: 15px; }
+  .row .mini.human { background: #e8eefc; color: #2b4fb8; }
+  .bubble { max-width: 82%; background: #fff; border: 1px solid var(--line); border-radius: 16px 16px 16px 4px; padding: 10px 13px; font-size: 13.8px; line-height: 1.55; }
+  .bubble.human { border-color: #cfdaf7; }
+  .me .bubble { background: var(--brand); color: #fff; border-color: var(--brand); border-radius: 16px 16px 4px 16px; }
+  .bubble p { margin: 0 0 6px; } .bubble p:last-child { margin: 0; }
+  .who-line { font-size: 11px; color: var(--ink-3); margin: 4px 0 -4px 34px; }
+  .sys { align-self: center; font-size: 11.5px; color: var(--ink-3); background: #ececf0; border-radius: 99px; padding: 4px 12px; display: flex; gap: 6px; align-items: center; text-align: center; }
+  .sys svg { width: 13px; height: 13px; }
+  .typing { display: inline-flex; gap: 4px; padding: 4px 2px; }
+  .typing i { width: 6px; height: 6px; border-radius: 50%; background: #b9b9c2; animation: blink 1s infinite; }
+  .typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
+  @keyframes blink { 0%, 80%, 100% { opacity: .3; } 40% { opacity: 1; } }
+
+  .card { width: 100%; max-width: calc(100% - 34px); margin-left: 34px; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; font-size: 13.5px; animation: pop .25s ease; }
+  .card-h { display: flex; align-items: center; gap: 9px; padding: 11px 14px; border-bottom: 1px solid var(--line); font-weight: 600; font-size: 13.5px; }
+  .card-h .ic { width: 28px; height: 28px; border-radius: 8px; background: var(--brand-tint); color: var(--brand); display: grid; place-items: center; flex: none; }
+  .card-h .ic svg { width: 17px; height: 17px; }
+  .card-b { padding: 12px 14px; }
+  .card-b p { margin: 0 0 8px; color: var(--ink-2); line-height: 1.55; } .card-b p:last-child { margin-bottom: 0; }
+  .kv { display: grid; grid-template-columns: 1fr auto; gap: 7px 10px; }
+  .kv span { color: var(--ink-2); } .kv b { text-align: right; font-weight: 600; }
+  .kv .total { border-top: 1px dashed var(--line); padding-top: 8px; }
+  .note { font-size: 11.5px; color: var(--ink-3); margin-top: 8px; }
+  .pill { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; padding: 3px 9px; border-radius: 99px; background: var(--ok-tint); color: var(--ok); }
+  .pill svg { width: 13px; height: 13px; }
+  .pill.warn { background: var(--warn-tint); color: var(--warn); }
+  .list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 7px; }
+  .list li { display: flex; gap: 8px; color: var(--ink-2); line-height: 1.45; }
+  .list li svg { width: 16px; height: 16px; flex: none; color: var(--brand); margin-top: 2px; }
+  .list li b { color: var(--ink); font-weight: 600; }
+  .sem-tabs { display: flex; gap: 4px; overflow-x: auto; margin-bottom: 10px; }
+  .sem-tabs button { border: 1px solid var(--line); background: #fff; border-radius: 99px; padding: 4px 11px; font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+  .sem-tabs button.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .locked { display: flex; gap: 10px; align-items: center; padding: 12px; background: var(--bg); border-radius: 10px; color: var(--ink-2); font-size: 12.5px; }
+  .locked svg { width: 22px; height: 22px; color: var(--brand); flex: none; }
+  .roles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .role { border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; font-size: 12.5px; color: var(--ink-2); }
+  .role b { display: block; color: var(--ink); font-size: 13px; font-weight: 600; }
+  .card-f { padding: 10px 14px 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .cta { border: 0; background: var(--brand); color: #fff; border-radius: 10px; padding: 9px 14px; font-weight: 600; font-size: 13px; display: inline-flex; gap: 7px; align-items: center; }
+  .cta:hover { background: var(--brand-dark); }
+  .cta svg { width: 16px; height: 16px; }
+  .cta.ghost { background: #fff; color: var(--brand); border: 1.5px solid var(--brand); }
+  .cta.ghost:hover { background: var(--brand-tint); }
+  .cta[disabled] { opacity: .45; cursor: not-allowed; }
+  .cta.wa { background: #1f9d55; } .cta.wa:hover { background: #17824a; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; margin: 2px 0 4px 34px; animation: pop .25s ease; }
+  .chip { border: 1.5px solid var(--brand); color: var(--brand); background: #fff; border-radius: 99px; padding: 6px 12px; font-size: 12.8px; font-weight: 500; display: inline-flex; gap: 6px; align-items: center; }
+  .chip:hover { background: var(--brand-tint); }
+  .chip svg { width: 15px; height: 15px; }
+  .chips.used { opacity: .5; pointer-events: none; }
+
+  /* lead form inside chat */
+  .field { margin-bottom: 10px; }
+  .field label { display: block; font-size: 12px; color: var(--ink-2); margin-bottom: 4px; font-weight: 500; }
+  .phone { display: flex; border: 1.5px solid var(--line); border-radius: 10px; overflow: hidden; background: #fff; }
+  .phone:focus-within, .inp:focus { border-color: var(--brand); outline: none; }
+  .phone span { padding: 10px 10px; background: var(--bg); color: var(--ink-2); font-size: 13.5px; border-right: 1px solid var(--line); }
+  .phone input { border: 0; outline: none; padding: 10px; flex: 1; min-width: 0; font-size: 14px; letter-spacing: .03em; }
+  .inp { width: 100%; border: 1.5px solid var(--line); border-radius: 10px; padding: 10px; font-size: 14px; background: #fff; }
+  .otp { letter-spacing: .6em; text-align: center; font-size: 18px; font-weight: 600; }
+  .err { color: #c0262d; font-size: 12px; margin-top: 5px; }
+  .consent { font-size: 11px; color: var(--ink-3); line-height: 1.45; margin-top: 8px; }
+  .link-btn { border: 0; background: none; color: var(--brand); font-size: 12px; font-weight: 600; padding: 0; }
+  .steps { display: flex; gap: 5px; margin-bottom: 10px; }
+  .steps i { flex: 1; height: 3px; border-radius: 3px; background: var(--line); }
+  .steps i.on { background: var(--brand); }
+
+  .composer { background: #fff; border-top: 1px solid var(--line); padding: 10px 10px 8px; }
+  .composer form { display: flex; gap: 8px; align-items: center; }
+  .composer input { flex: 1; border: 1.5px solid var(--line); border-radius: 99px; padding: 10px 14px; font-size: 13.5px; outline: none; }
+  .composer input:focus { border-color: var(--brand); }
+  .send { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--brand); color: #fff; display: grid; place-items: center; flex: none; }
+  .send svg { width: 18px; height: 18px; }
+  .foot { text-align: center; font-size: 10.5px; color: var(--ink-3); margin-top: 6px; }
+
+  .menu { position: absolute; top: 58px; right: 12px; background: #fff; border-radius: 12px; box-shadow: 0 12px 30px rgba(0,0,0,.18); padding: 6px; z-index: 3; min-width: 210px; }
+  .menu button { display: flex; width: 100%; gap: 10px; align-items: center; border: 0; background: none; padding: 9px 10px; border-radius: 8px; font-size: 13px; color: var(--ink); text-align: left; }
+  .menu button:hover { background: var(--bg); }
+  .menu svg { width: 16px; height: 16px; color: var(--ink-2); }
+
+  /* CRM drawer */
+  .crm { position: fixed; left: 18px; bottom: 18px; z-index: 58; width: 340px; max-height: 70vh; background: #16161a; color: #d9f2e4; border-radius: 14px; box-shadow: 0 18px 50px rgba(0,0,0,.35);
+    display: flex; flex-direction: column; overflow: hidden; font-size: 12px; }
+  .crm[hidden] { display: none; }
+  .crm header { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: #232329; color: #fff; font-weight: 600; font-size: 12.5px; }
+  .crm header button { border: 0; background: none; color: #aaa; }
+  .crm .ev { padding: 10px 14px; overflow-y: auto; font-family: ui-monospace, Menlo, monospace; line-height: 1.5; }
+  .crm .ev div { padding: 6px 0; border-bottom: 1px solid #2a2a30; white-space: pre-wrap; word-break: break-word; }
+  .crm .ev em { color: #f6c27a; font-style: normal; }
+  @media (max-width: 860px) { .crm { left: 8px; right: 8px; width: auto; bottom: 8px; max-height: 40vh; } }
+</style>
+</head>
+<body>
+
+<!-- Demo controls: not part of the product -->
+<div class="demo-bar" role="region" aria-label="Prototype controls">
+  <b>PROTOTYPE</b>
+  <label>Page
+    <select id="pageSel">
+      <option value="BCA">Online BCA</option>
+      <option value="MBA">Online MBA</option>
+    </select>
+  </label>
+  <label><input type="checkbox" id="onlineT" checked><span class="toggle"></span>Counsellors online</label>
+  <label><input type="checkbox" id="knownT"><span class="toggle"></span>Returning visitor</label>
+  <span class="spacer"></span>
+  <span style="opacity:.7">Test OTP: any 4 digits · 1111 = wrong code</span>
+  <button id="crmBtn">CRM events</button>
+  <button id="resetBtn">Reset</button>
+</div>
+
+<!-- Mock of the programme page -->
+<header class="site-top">
+  <div class="logo"><svg width="34" height="38" viewBox="0 0 34 38" aria-hidden="true"><path d="M17 1 32 6v12c0 9-6.5 15.6-15 19C8.5 33.6 2 27 2 18V6Z" fill="#9f1c34"/><path d="M10 15h14M10 20h14M12 25h10" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+    <div>D Y PATIL<small>UNIVERSITY ONLINE</small></div></div>
+  <div class="site-actions"><button class="btn-outline">8956983919</button><button class="btn-brand">APPLY NOW</button></div>
+</header>
+<nav class="site-nav"><span>Home</span><span>MBA</span><span>BBA</span><span>MCA</span><span>BCA</span><span>MBA Plus</span><span>BBA Plus</span><span>Academics</span></nav>
+<section class="hero">
+  <span class="tag" id="heroTag">Data-Driven Decision-Making Module by PwC Academy</span>
+  <h1 id="heroTitle">Online BCA (Bachelor of Computer Applications)</h1>
+  <button class="btn-brand">Apply Now</button>
+</section>
+<main class="content">
+  <div>
+    <h2 id="aboutTitle">About the Online BCA Program</h2>
+    <p>The curriculum builds a solid computing foundation and then extends into high-impact domains such as full-stack development, AI, and cloud. What sets this BCA apart is the collaboration with PwC Academy, giving students industry exposure through PwC Academy-certified learning modules.</p>
+    <div class="facts">
+      <div class="fact">Duration<b>3 years</b></div>
+      <div class="fact">Total fee<b id="factFee">₹1,32,000</b></div>
+      <div class="fact">Approvals<b>UGC · NAAC A++</b></div>
+    </div>
+    <p>Scroll, or wait a few seconds: the assistant nudges with a question about this page. The launcher in the bottom-right corner opens it directly.</p>
+    <p style="height:900px"></p>
+  </div>
+  <aside class="page-form">
+    <h3>Admissions Open Now</h3>
+    <p>No-Cost EMI Available | Enroll Now</p>
+    <div class="fake-input">+91 Phone Number</div><div class="fake-input">Full name*</div><div class="fake-input">Email Id*</div><div class="fake-input">Highest qualification</div>
+    <button class="btn-brand">Request a Callback</button>
+  </aside>
+</main>
+
+<!-- Assistant -->
+<div class="nudge" id="nudge" hidden>
+  <button class="x" id="nudgeX" aria-label="Dismiss"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+  <div class="who"><span class="row"><span class="mini" data-icon="spark"></span></span>Admissions assistant</div>
+  <p id="nudgeText"></p>
+  <div class="chips" id="nudgeChips"></div>
+</div>
+<button class="launcher" id="launcher" aria-label="Open admissions chat"><span data-icon="chat"></span><span class="dot"></span></button>
+
+<section class="panel" id="panel" hidden aria-label="Admissions chat">
+  <div class="p-head">
+    <div class="av" data-icon="spark"></div>
+    <div class="t"><b>Admissions assistant</b><span id="status"><i></i>AI assistant · counsellors online</span></div>
+    <button class="icon-btn" id="menuBtn" aria-label="Menu"><span data-icon="dots"></span></button>
+    <button class="icon-btn" id="closeBtn" aria-label="Minimise"><span data-icon="down"></span></button>
+  </div>
+  <div class="menu" id="menu" hidden>
+    <button data-act="restart"><span data-icon="refresh"></span>Start over</button>
+    <button data-act="counsellor"><span data-icon="headset"></span>Talk to a counsellor</button>
+    <button data-act="whatsapp"><span data-icon="wa"></span>Continue on WhatsApp</button>
+  </div>
+  <div class="ctx"><span data-icon="pin"></span><span id="ctxText">Answering about: Online BCA</span></div>
+  <div class="stream" id="stream" aria-live="polite"></div>
+  <div class="composer">
+    <form id="composer"><input id="msg" placeholder="Ask about fees, eligibility, syllabus…" autocomplete="off" aria-label="Message"><button class="send" aria-label="Send"><span data-icon="send"></span></button></form>
+    <div class="foot">AI answers from university information · a counsellor can join anytime</div>
+  </div>
+</section>
+
+<aside class="crm" id="crm" hidden>
+  <header>What the CRM receives<button id="crmX" aria-label="Close">✕</button></header>
+  <div class="ev" id="crmEv"><div style="color:#888">No events yet. Open the chat to start.</div></div>
+</aside>
+
+<script>
+/* ---------------- Icons (hand-built line set) ---------------- */
+const I = {
+  chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5Z" fill="currentColor" fill-opacity=".16"/><path d="M8.5 9.5h7M8.5 12.5h4"/></svg>',
+  spark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3c.6 4.4 2.6 6.4 7 7-4.4.6-6.4 2.6-7 7-.6-4.4-2.6-6.4-7-7 4.4-.6 6.4-2.6 7-7Z" fill="currentColor" fill-opacity=".16"/><path d="M18.5 15.5c.3 1.8 1 2.6 2.5 3-1.5.3-2.2 1.1-2.5 2.5-.3-1.4-1-2.2-2.5-2.5 1.5-.4 2.2-1.2 2.5-3Z"/></svg>',
+  dots: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5.5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="18.5" r="1.7"/></svg>',
+  down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>',
+  send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 20 4l-6 16-3-7Z" fill="currentColor" fill-opacity=".2"/><path d="m11 13 9-9"/></svg>',
+  pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11Z" fill="currentColor" fill-opacity=".16"/><circle cx="12" cy="10" r="2.3"/></svg>',
+  rupee: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5" fill="currentColor" fill-opacity=".16"/><path d="M8.5 7.5h7M8.5 10.5h7M11 7.5c2.5 0 3 3 0 4.5H8.5l5 5"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity=".16"/><path d="m8 12.3 2.7 2.7L16 9.5"/></svg>',
+  alert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity=".16"/><path d="M12 7.5v5.5M12 16.5v.1"/></svg>',
+  book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5.5C6.5 4 9.5 4 12 6c2.5-2 5.5-2 8-.5V19c-2.5-1.5-5.5-1.5-8 .5-2.5-2-5.5-2-8-.5Z" fill="currentColor" fill-opacity=".16"/><path d="M12 6v13.5"/></svg>',
+  award: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><circle cx="12" cy="9" r="5.5" fill="currentColor" fill-opacity=".16"/><path d="m8.5 13.5-1.5 7 5-2.5 5 2.5-1.5-7"/></svg>',
+  brief: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2.5" fill="currentColor" fill-opacity=".16"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 12.5h18"/></svg>',
+  doc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M6 3h8l4 4v14H6Z" fill="currentColor" fill-opacity=".16"/><path d="M14 3v4h4M9 12h6M9 15.5h6"/></svg>',
+  headset: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3.5" y="13" width="4" height="6" rx="1.5" fill="currentColor" fill-opacity=".16"/><rect x="16.5" y="13" width="4" height="6" rx="1.5" fill="currentColor" fill-opacity=".16"/><path d="M18.5 19c0 1.5-2 2.5-5 2.5"/></svg>',
+  wa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 20l1.2-4A8 8 0 1 1 8 18.9Z" fill="currentColor" fill-opacity=".16"/><path d="M9 9c0 3 2.5 6 6 6l1-1.5-2-1-1 .8c-1-.4-2-1.4-2.3-2.3l.8-1-1-2Z"/></svg>',
+  refresh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4.5h-4.5"/></svg>',
+  shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3 19.5 6v6c0 4.5-3.2 7.8-7.5 9-4.3-1.2-7.5-4.5-7.5-9V6Z" fill="currentColor" fill-opacity=".16"/><path d="m9 12 2 2 4-4" stroke-linecap="round"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity=".16"/><path d="M12 7.5V12l3 2"/></svg>',
+  lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="4.5" y="10" width="15" height="10.5" rx="2.5" fill="currentColor" fill-opacity=".16"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/></svg>',
+  phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 4h3.5l1.5 4-2 1.5a11 11 0 0 0 6.5 6.5l1.5-2 4 1.5V19a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z" fill="currentColor" fill-opacity=".16"/></svg>',
+  dot: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>',
+};
+function hydrateIcons(root = document) { root.querySelectorAll('[data-icon]').forEach(el => { if (!el.dataset.done) { el.innerHTML = I[el.dataset.icon] || ''; el.dataset.done = 1; } }); }
+hydrateIcons();
+
+/* ---------------- Programme data (from the live BCA page) ---------------- */
+const PROGRAMS = {
+  BCA: {
+    name: 'Online BCA', long: 'Online BCA (Bachelor of Computer Applications)', duration: '3 years · 6 semesters',
+    fee: { sem: '₹22,000', year: '₹44,000', total: '₹1,32,000' },
+    hero: 'Data-Driven Decision-Making Module by PwC Academy',
+    elig: { needs12: 40, needsDiploma: 50, needs10: 40 },
+    sem1: [['C Programming', 3], ['Fundamentals of Computer System', 3], ['Media and Entertainment-I', 3], ['Principles of Marketing', 3], ['Office Automation-I', 3], ['English I', 2], ['Constitution of India', 2], ['Indian Contribution to Computational Science', 2]],
+    roles: [['Full-Stack Developer', '₹9.2–10.2 LPA'], ['Backend Developer', '₹10.2–11.2 LPA'], ['Software Engineer', '₹8.5–9.4 LPA'], ['Data Analyst', '₹6.5–7.2 LPA']],
+  },
+  MBA: {
+    name: 'Online MBA', long: 'Online MBA (Master of Business Administration)', duration: '2 years · 4 semesters',
+    fee: { sem: '—', year: '—', total: 'Fee data not loaded in prototype' },
+    hero: 'Specialisations in Marketing, Finance, Data Science and more',
+    elig: null, sem1: [], roles: [],
+  },
+};
+
+/* ---------------- State ---------------- */
+const $ = s => document.querySelector(s);
+const stream = $('#stream');
+let S;
+function freshState() {
+  return { program: $('#pageSel').value, trigger: null, opened: false, lead: null, qual: null, pct12: null, pct10ok: null, eligible: null,
+    intents: [], unanswered: [], handoff: false, nudged: false, pending: null };
+}
+S = freshState();
+const P = () => PROGRAMS[S.program];
+const online = () => $('#onlineT').checked;
+
+/* ---------------- CRM event log ---------------- */
+function crm(event, data = {}) {
+  const box = $('#crmEv');
+  if (box.firstElementChild && box.firstElementChild.style.color) box.innerHTML = '';
+  const payload = { event, program: S.program, page: '/online-' + S.program.toLowerCase(), trigger: S.trigger, ...data };
+  const d = document.createElement('div');
+  d.innerHTML = '<em>' + new Date().toLocaleTimeString() + '</em> ' + JSON.stringify(payload, null, 1).replace(/</g, '&lt;');
+  box.prepend(d);
+}
+
+/* ---------------- Rendering helpers ---------------- */
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function scroll() { requestAnimationFrame(() => stream.scrollTop = stream.scrollHeight); }
+function el(html) { const t = document.createElement('div'); t.innerHTML = html.trim(); const n = t.firstElementChild; hydrateIcons(n); return n; }
+function add(node) { stream.appendChild(node); hydrateIcons(node); scroll(); return node; }
+function freezeChips() { stream.querySelectorAll('.chips:not(.used)').forEach(c => c.classList.add('used')); }
+
+async function bot(html, { human = false, delay = 650 } = {}) {
+  const typing = add(el(`<div class="row"><span class="mini ${human ? 'human' : ''}">${human ? 'AK' : I.spark}</span><div class="bubble"><span class="typing"><i></i><i></i><i></i></span></div></div>`));
+  await wait(delay);
+  typing.querySelector('.bubble').innerHTML = html;
+  if (human) typing.querySelector('.bubble').classList.add('human');
+  scroll();
+  return typing;
+}
+function me(text) { freezeChips(); add(el(`<div class="row me"><div class="bubble"></div></div>`)).querySelector('.bubble').textContent = text; }
+function sys(html) { add(el(`<div class="sys">${html}</div>`)); }
+function card(html) { return add(el(`<div class="card">${html}</div>`)); }
+function chips(list) {
+  const wrap = el('<div class="chips"></div>');
+  list.forEach(([label, fn, icon]) => {
+    const b = document.createElement('button'); b.className = 'chip';
+    b.innerHTML = (icon ? I[icon] : '') + '<span></span>'; b.querySelector('span').textContent = label;
+    b.onclick = () => { me(label); fn(); };
+    wrap.appendChild(b);
+  });
+  return add(wrap);
+}
+function menuChips(exclude) {
+  const all = [['Fees & EMI', topicFees, 'rupee'], ['Am I eligible?', topicElig, 'check'], ['Syllabus', topicSyllabus, 'book'],
+    ['PwC & certifications', topicCerts, 'award'], ['Careers & salary', topicCareers, 'brief'], ['Documents needed', topicDocs, 'doc'], ['Talk to a counsellor', topicCounsellor, 'headset']];
+  if (!exclude) return chips(all);
+  const counsellor = all[all.length - 1];
+  chips(all.filter(c => c[1] !== exclude && c !== counsellor).slice(0, 3).concat(exclude === topicCounsellor ? [] : [counsellor]));
+}
+function track(intent) { if (!S.intents.includes(intent)) S.intents.push(intent); crm('intent_viewed', { intent }); }
+
+/* ---------------- Open / greet ---------------- */
+async function openChat(trigger, firstTopic) {
+  $('#nudge').hidden = true; $('#launcher').hidden = true; $('#panel').hidden = false;
+  if (S.opened) { if (firstTopic) { me(firstTopic[0]); firstTopic[1](); } return; }
+  S.opened = true; S.trigger = trigger;
+  crm('chat_opened', { trigger, returning_visitor: !!S.lead });
+  if (S.lead) {
+    await bot(`<p>Welcome back, <b>${esc(S.lead.name)}</b>. Last time you looked at ${esc(P().name)} ${S.eligible ? 'and you’re eligible' : ''}.</p><p>Want to pick up where you left off?</p>`);
+    chips([['Start my application', applyNow, 'check'], ['Fees & EMI', topicFees, 'rupee'], ['Talk to my counsellor', topicCounsellor, 'headset']]);
+    return;
+  }
+  if (firstTopic) {
+    await bot(`<p>Hi! I’m the D Y Patil Online admissions assistant. I can see you’re on the <b>${esc(P().name)}</b> page.</p>`, { delay: 400 });
+    me(firstTopic[0]); return firstTopic[1]();
+  }
+  await bot(`<p>Hi! I’m the D Y Patil Online admissions assistant, an AI that answers from university information.</p><p>You’re looking at <b>${esc(P().long)}</b>. What would you like to know?</p>`);
+  menuChips();
+}
+
+/* ---------------- Topics ---------------- */
+async function topicFees() {
+  track('fees');
+  if (!P().elig) return notLoaded();
+  const f = P().fee;
+  await bot('<p>Here’s the full fee for ' + esc(P().name) + '. No hidden application charges are listed on the page.</p>');
+  card(`<div class="card-h"><span class="ic">${I.rupee}</span>Fee breakdown</div>
+    <div class="card-b"><div class="kv"><span>Per semester</span><b>${f.sem}</b><span>Per year</span><b>${f.year}</b><span class="total">Total (3 years)</span><b class="total">${f.total}</b></div>
+    <p class="note">* As listed on the programme page. Other fees, if any, are confirmed by the admissions team.</p>
+    <p style="margin-top:10px"><span class="pill">${I.check}No-cost EMI available</span></p></div>
+    <div class="card-f"><button class="cta" data-lead="emi">${I.wa}Get my EMI plan on WhatsApp</button></div>`).querySelector('[data-lead]').onclick = e => { me('Get my EMI plan on WhatsApp'); askLead('emi_plan'); };
+  chips([['Am I eligible?', topicElig, 'check'], ['What will I study?', topicSyllabus, 'book'], ['Talk to a counsellor', topicCounsellor, 'headset']]);
+}
+
+async function topicElig() {
+  track('eligibility');
+  if (!P().elig) return notLoaded();
+  if (S.eligible !== null) return eligResult();
+  await bot('<p>Let’s check in 3 quick taps. What’s your highest qualification?</p>');
+  chips([['12th pass', () => q12('12th')], ['Diploma (3-year)', () => q12('Diploma')], ['Graduate', () => q12('Graduate')], ['Studying in 12th', () => q12('Studying in 12th')]]);
+}
+async function q12(qual) {
+  S.qual = qual; crm('eligibility_answer', { qualification: qual });
+  if (qual === 'Studying in 12th') {
+    await bot('<p>You can apply as soon as your 12th results are out. You’ll need at least <b>40% in 12th</b> and <b>40% in 10th</b>.</p><p>Want a reminder when admissions for the next session open?</p>');
+    chips([['Yes, remind me', () => askLead('result_reminder')], ['Fees & EMI', topicFees, 'rupee'], ['Syllabus', topicSyllabus, 'book']]);
+    return;
+  }
+  const need = qual === 'Diploma' ? 50 : 40;
+  const label = qual === 'Diploma' ? 'diploma aggregate' : '12th';
+  await bot(`<p>What was your ${label} percentage?</p>`);
+  const bands = qual === 'Diploma' ? [['Below 50%', 45], ['50–60%', 55], ['60–75%', 68], ['Above 75%', 80]] : [['Below 40%', 35], ['40–50%', 45], ['50–60%', 55], ['Above 60%', 70]];
+  chips(bands.map(([t, v]) => [t, () => q10(v, need, t)]));
+}
+async function q10(v, need, bandLabel) {
+  S.pct12 = bandLabel; crm('eligibility_answer', { percentage_band: bandLabel });
+  await bot('<p>And did you score at least 40% in 10th?</p>');
+  chips([['Yes', () => decide(v >= need, true)], ['No', () => decide(v >= need, false)], ['Not sure', () => decide(v >= need, null)]]);
+}
+async function decide(ok12, ok10) {
+  S.pct10ok = ok10;
+  S.eligible = ok12 && ok10 !== false;
+  crm('eligibility_result', { eligible: S.eligible, qualification: S.qual, percentage_band: S.pct12, tenth_40: ok10 });
+  eligResult();
+}
+async function eligResult() {
+  const e = P().elig;
+  if (S.eligible) {
+    await bot('<p>Good news!</p>');
+    const c = card(`<div class="card-h"><span class="ic">${I.check}</span>You’re eligible for ${esc(P().name)}</div>
+      <div class="card-b"><ul class="list">
+        <li>${I.check}<span><b>${esc(S.qual)}</b> · ${esc(S.pct12 || '')} meets the ${S.qual === 'Diploma' ? e.needsDiploma : e.needs12}% minimum</span></li>
+        <li>${I.check}<span>${S.pct10ok === null ? 'Keep your 10th marksheet handy: 40% is the minimum' : '10th: 40% or more'}</span></li>
+        <li>${I.clock}<span>Admissions are open now for the current session</span></li></ul></div>
+      <div class="card-f"><button class="cta" data-a="apply">${I.check}Reserve my seat</button><button class="cta ghost" data-a="docs">Documents needed</button></div>`);
+    c.querySelector('[data-a=apply]').onclick = () => { me('Reserve my seat'); applyNow(); };
+    c.querySelector('[data-a=docs]').onclick = () => { me('Documents needed'); topicDocs(); };
+  } else {
+    await bot('<p>Thanks for checking. Based on what you shared, you don’t meet the standard minimum yet.</p>');
+    card(`<div class="card-h"><span class="ic">${I.alert}</span>Not eligible on standard criteria</div>
+      <div class="card-b"><p>BCA needs 40% in 10th and either 40% in 12th or 50% in a 3-year diploma.</p>
+      <p>A counsellor can check whether a re-appear result, an improvement exam or another programme works for you.</p></div>
+      <div class="card-f"><button class="cta" data-a="c">${I.headset}Ask a counsellor</button></div>`).querySelector('[data-a=c]').onclick = () => { me('Ask a counsellor'); topicCounsellor(); };
+  }
+}
+
+async function topicSyllabus() {
+  track('syllabus');
+  if (!P().elig) return notLoaded();
+  await bot('<p>Here’s what you study. It starts with programming basics and moves into full-stack, AI and cloud.</p>');
+  const c = card(`<div class="card-h"><span class="ic">${I.book}</span>${esc(P().name)} curriculum</div>
+    <div class="card-b"><div class="sem-tabs">${[1, 2, 3, 4, 5, 6].map(n => `<button data-s="${n}" class="${n === 1 ? 'on' : ''}">Sem ${n}</button>`).join('')}</div><div class="sem-body"></div></div>
+    <div class="card-f"><button class="cta" data-a="b">${I.doc}Get full syllabus PDF</button></div>`);
+  const body = c.querySelector('.sem-body');
+  const show = n => {
+    c.querySelectorAll('.sem-tabs button').forEach(b => b.classList.toggle('on', +b.dataset.s === n));
+    body.innerHTML = n === 1 ? '<ul class="list">' + P().sem1.map(([s, cr]) => `<li>${I.dot}<span>${esc(s)} · <b>${cr} credits</b></span></li>`).join('') + '</ul>'
+      : `<div class="locked">${I.lock}<span>Semester ${n} covers Java, Python, data structures, databases, networks, AI/ML and cloud. The full subject list is in the syllabus PDF.</span></div>`;
+  };
+  c.querySelectorAll('.sem-tabs button').forEach(b => b.onclick = () => { show(+b.dataset.s); crm('syllabus_tab', { semester: +b.dataset.s }); });
+  show(1);
+  c.querySelector('[data-a=b]').onclick = () => { me('Get full syllabus PDF'); askLead('syllabus_pdf'); };
+  chips([['Can I do it without Maths in 12th?', faqMaths], ['PwC & certifications', topicCerts, 'award'], ['Fees & EMI', topicFees, 'rupee']]);
+}
+async function faqMaths() {
+  track('faq_no_maths');
+  await bot('<p>The eligibility on the page is based on marks (40% in 12th), not on subjects, so Maths in 12th isn’t listed as a requirement. The course is beginner-friendly and starts with C programming and computer fundamentals.</p><p>Your counsellor will confirm this for your board.</p>');
+  chips([['Am I eligible?', topicElig, 'check'], ['Talk to a counsellor', topicCounsellor, 'headset']]);
+}
+
+async function topicCerts() {
+  track('certifications');
+  if (!P().elig) return notLoaded();
+  await bot('<p>On top of the degree, you get industry certifications at no extra cost:</p>');
+  card(`<div class="card-h"><span class="ic">${I.award}</span>Included certifications</div>
+    <div class="card-b"><ul class="list">
+      <li>${I.check}<span><b>PwC Academy module</b> in Semester 1: data-driven decision-making, a live masterclass and an e-certificate</span></li>
+      <li>${I.check}<span><b>PwC Academy immersion</b>: a 1-day onsite case study in Mumbai for eligible students</span></li>
+      <li>${I.check}<span><b>Grant Thornton Bharat</b>: GenAI, AI Professional Mastery and Cybersecurity, up to 8 certificates (worth ₹58,000)</span></li>
+      <li>${I.check}<span><b>Power BI, Tableau, Advanced Excel</b>: 50+ hours</span></li></ul></div>`);
+  chips([['Careers & salary', topicCareers, 'brief'], ['Fees & EMI', topicFees, 'rupee'], ['Am I eligible?', topicElig, 'check']]);
+}
+
+async function topicCareers() {
+  track('careers');
+  if (!P().elig) return notLoaded();
+  await bot('<p>Typical roles BCA graduates move into, with indicative salary ranges:</p>');
+  card(`<div class="card-h"><span class="ic">${I.brief}</span>Career outcomes</div>
+    <div class="card-b"><div class="roles">${P().roles.map(([r, s]) => `<div class="role"><b>${esc(r)}</b>${s}</div>`).join('')}</div>
+    <p class="note">Indicative ranges as shown on the programme page (source: AmbitionBox). Not guaranteed packages.</p></div>`);
+  chips([['Can I study while working?', faqWorking], ['Syllabus', topicSyllabus, 'book'], ['Am I eligible?', topicElig, 'check']]);
+}
+async function faqWorking() {
+  track('faq_working');
+  await bot('<p>Yes. Classes are live <b>and</b> recorded, so you can watch them later, and exams are online and proctored. Regular campus attendance isn’t needed.</p>');
+  chips([['Fees & EMI', topicFees, 'rupee'], ['Am I eligible?', topicElig, 'check'], ['Talk to a counsellor', topicCounsellor, 'headset']]);
+}
+
+async function topicDocs() {
+  track('documents');
+  await bot('<p>Keep these ready. Scans or phone photos work for the application:</p>');
+  card(`<div class="card-h"><span class="ic">${I.doc}</span>Documents checklist</div>
+    <div class="card-b"><ul class="list">
+      <li>${I.dot}<span>10th and 12th marksheets (diploma marksheet if applicable)</span></li>
+      <li>${I.dot}<span>Government ID: Aadhaar, passport, PAN or driving licence</span></li>
+      <li>${I.dot}<span>Passport-size colour photo and a scanned signature</span></li>
+      <li>${I.dot}<span>Name-change proof, only if your name changed</span></li></ul></div>
+    <div class="card-f"><button class="cta" data-a="a">${I.check}Start my application</button></div>`).querySelector('[data-a=a]').onclick = () => { me('Start my application'); applyNow(); };
+}
+
+async function topicApprovals() {
+  track('approvals');
+  await bot('<p>D Y Patil University is <b>UGC-entitled</b> for online degrees, <b>NAAC A++</b> accredited and <b>AICTE</b> approved, so the degree is valid for jobs, higher studies and government exams.</p>');
+  menuChips(topicApprovals);
+}
+
+async function notLoaded() {
+  await bot('<p>I don’t have verified details for this programme in the prototype yet, so I won’t guess. A counsellor can answer this.</p>');
+  chips([['Talk to a counsellor', topicCounsellor, 'headset']]);
+}
+
+/* ---------------- Apply / lead capture ---------------- */
+async function applyNow() {
+  track('apply');
+  if (!S.lead) return askLead('apply');
+  await bot(`<p>Great. I’ve flagged your application to your counsellor. They’ll call you on <b>${maskPhone(S.lead.phone)}</b> ${online() ? 'within 10 minutes' : 'at 10 AM tomorrow'} to finish it.</p>`);
+  crm('application_started', { lead_id: S.lead.id });
+  chips([['Talk to a counsellor now', topicCounsellor, 'headset'], ['Documents needed', topicDocs, 'doc'], ['Fees & EMI', topicFees, 'rupee']]);
+}
+
+const LEAD_COPY = {
+  emi_plan: ['Get your EMI plan', 'We’ll WhatsApp your no-cost EMI options. Verify your number to continue.', 'EMI options are on their way to your WhatsApp.'],
+  syllabus_pdf: ['Get the full syllabus', 'We’ll send the semester-wise syllabus PDF to your WhatsApp.', 'The syllabus PDF is on its way to your WhatsApp.'],
+  apply: ['Reserve your seat', 'Verify your number so a counsellor can help you finish the application.', 'Your seat request is in.'],
+  counsellor: ['Connect with a counsellor', 'Verify your number so the counsellor can follow up if the chat drops.', 'You’re verified.'],
+  callback: ['Book a callback', 'Verify your number for the callback.', 'Callback booked.'],
+  result_reminder: ['Admission reminder', 'We’ll message you when the next session opens.', 'Reminder set.'],
+};
+
+async function askLead(intent, after) {
+  track('lead_' + intent);
+  if (S.lead) return leadDone(intent, after);
+  S.pending = { intent, after };
+  crm('lead_form_shown', { intent });
+  const [title, sub] = LEAD_COPY[intent];
+  await bot(`<p>${sub}</p>`, { delay: 400 });
+  const c = card(`<div class="card-h"><span class="ic">${I.shield}</span>${title}</div>
+    <div class="card-b">
+      <div class="steps"><i class="on"></i><i></i><i></i></div>
+      <div data-step="1"><div class="field"><label for="lp">Mobile number</label><div class="phone"><span>+91</span><input id="lp" inputmode="numeric" maxlength="10" autocomplete="tel-national" placeholder="10-digit number"></div><div class="err" hidden></div></div>
+        <button class="cta" data-a="otp" style="width:100%;justify-content:center">Send OTP</button>
+        <div class="consent">By continuing you agree to the privacy policy and to be contacted on WhatsApp, SMS or call about admissions.</div></div>
+      <div data-step="2" hidden><div class="field"><label for="lo">Enter the 4-digit code sent to <b class="num"></b> <button class="link-btn" data-a="edit">Edit</button></label>
+        <input id="lo" class="inp otp" inputmode="numeric" maxlength="4" autocomplete="one-time-code"><div class="err" hidden></div></div>
+        <button class="cta" data-a="verify" style="width:100%;justify-content:center">Verify</button></div>
+      <div data-step="3" hidden><div class="field"><label for="ln">Your name</label><input id="ln" class="inp" autocomplete="name" placeholder="Full name"></div>
+        <div class="field"><label for="lq">Highest qualification</label><select id="lq" class="inp"><option value="">Select</option><option>12th</option><option>Diploma</option><option>Graduate</option><option>Studying in 12th</option></select></div>
+        <div class="err" hidden></div><button class="cta" data-a="save" style="width:100%;justify-content:center">Continue</button></div>
+    </div>`);
+  const step = n => { c.querySelectorAll('[data-step]').forEach(s => s.hidden = +s.dataset.step !== n); c.querySelectorAll('.steps i').forEach((s, i) => s.classList.toggle('on', i < n)); scroll(); };
+  const err = (n, m) => { const e = c.querySelector(`[data-step="${n}"] .err`); e.hidden = !m; e.textContent = m || ''; };
+  const phone = c.querySelector('#lp'), otp = c.querySelector('#lo');
+  phone.oninput = () => phone.value = phone.value.replace(/\D/g, '').slice(0, 10);
+  otp.oninput = () => { otp.value = otp.value.replace(/\D/g, '').slice(0, 4); if (otp.value.length === 4) c.querySelector('[data-a=verify]').click(); };
+  phone.focus();
+  c.querySelector('[data-a=otp]').onclick = () => {
+    if (!/^[6-9]\d{9}$/.test(phone.value)) return err(1, 'Enter a valid 10-digit Indian mobile number');
+    err(1); c.querySelector('.num').textContent = '+91 ' + phone.value; crm('otp_sent', { intent, phone: maskPhone(phone.value) }); step(2); otp.focus();
+  };
+  c.querySelector('[data-a=edit]').onclick = () => step(1);
+  c.querySelector('[data-a=verify]').onclick = () => {
+    if (otp.value.length !== 4) return err(2, 'Enter the 4-digit code');
+    if (otp.value === '1111') { err(2, 'That code didn’t match. Try again.'); otp.value = ''; crm('otp_failed', { intent }); return; }
+    err(2); crm('otp_verified', { intent, phone: maskPhone(phone.value) });
+    if (S.qual) c.querySelector('#lq').value = S.qual, c.querySelector('#lq').closest('.field').hidden = true;
+    step(3); c.querySelector('#ln').focus();
+  };
+  c.querySelector('[data-a=save]').onclick = () => {
+    const name = c.querySelector('#ln').value.trim(), q = c.querySelector('#lq').value;
+    if (name.length < 2) return err(3, 'Please enter your name');
+    if (!q) return err(3, 'Please choose your qualification');
+    S.qual = q;
+    S.lead = { id: 'L-' + Math.floor(100000 + Math.random() * 900000), name, phone: phone.value };
+    c.querySelector('.card-b').innerHTML = `<p><span class="pill">${I.check}Verified · ${esc(name)} · ${maskPhone(phone.value)}</span></p>`;
+    crm('lead_created', { lead_id: S.lead.id, intent, name, phone: maskPhone(phone.value), qualification: q, percentage_band: S.pct12, eligible: S.eligible, topics_viewed: S.intents });
+    leadDone(intent, after);
+  };
+}
+async function leadDone(intent, after) {
+  const done = LEAD_COPY[intent][2];
+  if (intent === 'apply') return applyNow();
+  if (intent === 'counsellor') { await bot(`<p>${done}</p>`, { delay: 300 }); return after && after(); }
+  if (intent === 'callback') return after && after();
+  await bot(`<p>${done} Anything else I can help with, ${esc(S.lead.name.split(' ')[0])}?</p>`);
+  crm('asset_sent', { lead_id: S.lead.id, asset: intent, channel: 'whatsapp' });
+  menuChips();
+}
+
+/* ---------------- Counsellor handoff ---------------- */
+async function topicCounsellor() {
+  track('counsellor');
+  if (S.handoff) return bot('<p>Your counsellor is already in this chat. Type your question below.</p>', { human: true, delay: 300 });
+  if (!S.lead) return askLead('counsellor', topicCounsellor);
+  if (!online()) {
+    await bot('<p>Counsellors are available <b>9 AM – 8 PM</b>, and it’s outside those hours now. Pick a callback slot or continue on WhatsApp.</p>');
+    const slots = ['Tomorrow 10–11 AM', 'Tomorrow 1–2 PM', 'Tomorrow 6–7 PM'];
+    chips(slots.map(s => [s, async () => { crm('callback_booked', { lead_id: S.lead.id, slot: s }); await bot(`<p>Done. A counsellor will call <b>${maskPhone(S.lead.phone)}</b> <b>${s.toLowerCase()}</b>. They’ll already have this chat, so you won’t need to repeat yourself.</p>`); menuChips(topicCounsellor); }, 'clock'])
+      .concat([['Continue on WhatsApp', goWhatsApp, 'wa']]));
+    return;
+  }
+  S.handoff = true;
+  crm('handoff_requested', { lead_id: S.lead.id, context_shared: { program: S.program, qualification: S.qual, percentage_band: S.pct12, eligible: S.eligible, topics_viewed: S.intents } });
+  sys(I.headset + 'Connecting you to an admissions counsellor…');
+  await wait(1200);
+  sys('Ananya K. (Admissions counsellor) joined · she can see this conversation');
+  add(el('<div class="who-line">Ananya K. · Counsellor</div>'));
+  const ctx = [S.eligible ? 'you’re eligible' : null, S.intents.includes('fees') ? 'you’ve seen the fees' : null].filter(Boolean).join(' and ');
+  await bot(`<p>Hi ${esc(S.lead.name.split(' ')[0])}, I’m Ananya. I can see you’re interested in <b>${esc(P().name)}</b>${ctx ? ', ' + ctx : ''}.</p><p>${S.eligible ? 'Shall I help you finish the application now? It takes about 10 minutes.' : 'What would you like to know?'}</p>`, { human: true, delay: 1400 });
+  $('#status').innerHTML = '<i></i>Ananya K. · Admissions counsellor';
+}
+async function goWhatsApp() {
+  crm('moved_to_whatsapp', { lead_id: S.lead && S.lead.id });
+  await bot('<p>Opening WhatsApp. The chat continues there with the same counsellor team, and your history comes along.</p>');
+  card(`<div class="card-b" style="display:flex;gap:10px;align-items:center"><span style="flex:1;color:var(--ink-2)">wa.me link with a pre-filled message: “BCA, ref ${S.lead ? S.lead.id : 'new'}”</span><button class="cta wa">${I.wa}Open</button></div>`);
+}
+
+/* ---------------- Free text ---------------- */
+const RULES = [
+  [/ugc|naac|aicte|valid|recogn|approv|fake/i, topicApprovals],
+  [/fee|cost|price|kitna|paisa|emi|instal|loan|pay/i, topicFees],
+  [/eligib|percent|%|marks|qualif|12th|10th|diploma|can i (apply|join)/i, topicElig],
+  [/math/i, faqMaths],
+  [/syllab|subject|curricul|semester|study|learn|java|python/i, topicSyllabus],
+  [/pwc|certif|grant thornton|course(s)? extra/i, topicCerts],
+  [/job|salary|placement|career|package|lpa/i, topicCareers],
+  [/work|job and|full.?time|office/i, faqWorking],
+  [/document|aadhar|aadhaar|marksheet|photo/i, topicDocs],
+  [/apply|admission|seat|enrol|enroll|join/i, applyNow],
+  [/human|counsel|call|talk|agent|person|number/i, topicCounsellor],
+  [/whatsapp/i, goWhatsApp],
+];
+$('#composer').onsubmit = async e => {
+  e.preventDefault();
+  const v = $('#msg').value.trim(); if (!v) return;
+  $('#msg').value = ''; me(v);
+  if (S.handoff) { crm('message_to_counsellor', { text: v }); return bot('<p>Sure, let me check that for you.</p>', { human: true, delay: 1600 }); }
+  const hit = RULES.find(([re]) => re.test(v));
+  if (hit) return hit[1]();
+  S.unanswered.push(v); crm('unanswered_question', { text: v });
+  await bot('<p>I don’t have a verified answer for that, and I’d rather not guess. A counsellor can answer it.</p>');
+  chips([['Ask a counsellor', topicCounsellor, 'headset'], ['Show me the main topics', () => menuChips()]]);
+};
+
+/* ---------------- Utilities ---------------- */
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function maskPhone(p) { return '+91 ' + p.slice(0, 2) + '••••' + p.slice(-4); }
+
+/* ---------------- Nudge (proactive trigger) ---------------- */
+let nudgeTimer;
+function scheduleNudge() {
+  clearTimeout(nudgeTimer);
+  nudgeTimer = setTimeout(showNudge, 5000);
+}
+function showNudge() {
+  if (S.opened || S.nudged) return;
+  S.nudged = true;
+  const p = P();
+  $('#nudgeText').innerHTML = p.elig ? `Checking <b>${esc(p.name)}</b>? The total fee is <b>${p.fee.total}</b>, with no-cost EMI. What can I help with?` : `Questions about <b>${esc(p.name)}</b>? I can help with fees, eligibility and admissions.`;
+  const box = $('#nudgeChips'); box.innerHTML = '';
+  [['Fees & EMI', topicFees, 'rupee'], ['Am I eligible?', topicElig, 'check'], ['Syllabus', topicSyllabus, 'book']].forEach(([t, fn, ic]) => {
+    const b = document.createElement('button'); b.className = 'chip'; b.innerHTML = I[ic] + esc(t);
+    b.onclick = () => openChat('nudge_' + fn.name, [t, fn]); box.appendChild(b);
+  });
+  $('#nudge').hidden = false; hydrateIcons($('#nudge'));
+  crm('nudge_shown', { trigger: 'time_on_page_5s' });
+}
+window.addEventListener('scroll', () => { if (window.scrollY > 500) showNudge(); }, { passive: true });
+
+/* ---------------- Wiring ---------------- */
+$('#launcher').onclick = () => openChat('launcher_click');
+$('#closeBtn').onclick = () => { $('#panel').hidden = true; $('#launcher').hidden = false; $('#menu').hidden = true; };
+$('#nudgeX').onclick = () => { $('#nudge').hidden = true; crm('nudge_dismissed'); };
+$('#menuBtn').onclick = () => $('#menu').hidden = !$('#menu').hidden;
+$('#menu').onclick = e => {
+  const a = e.target.closest('button'); if (!a) return; $('#menu').hidden = true;
+  if (a.dataset.act === 'restart') { stream.innerHTML = ''; const lead = S.lead; S = freshState(); S.lead = lead; openChat('restart'); }
+  if (a.dataset.act === 'counsellor') { me('Talk to a counsellor'); topicCounsellor(); }
+  if (a.dataset.act === 'whatsapp') { me('Continue on WhatsApp'); goWhatsApp(); }
+};
+$('#crmBtn').onclick = () => $('#crm').hidden = !$('#crm').hidden;
+$('#crmX').onclick = () => $('#crm').hidden = true;
+$('#onlineT').onchange = () => { const on = online(); if (!S.handoff) $('#status').innerHTML = `<i class="${on ? '' : 'off'}"></i>AI assistant · counsellors ${on ? 'online' : 'offline (9 AM–8 PM)'}`; };
+
+function applyPage() {
+  const p = P();
+  $('#heroTitle').textContent = p.long; $('#heroTag').textContent = p.hero; $('#aboutTitle').textContent = 'About the ' + p.name + ' Program';
+  $('#factFee').textContent = p.elig ? p.fee.total : 'See page'; $('#ctxText').textContent = 'Answering about: ' + p.name;
+  document.title = 'DY Patil ' + p.name + ': admissions assistant prototype';
+}
+function reset() {
+  stream.innerHTML = ''; $('#crmEv').innerHTML = '<div style="color:#888">No events yet. Open the chat to start.</div>';
+  S = freshState();
+  if ($('#knownT').checked) { S.lead = { id: 'L-482913', name: 'Riya Sharma', phone: '9876502168' }; S.qual = '12th'; S.pct12 = 'Above 60%'; S.eligible = true; }
+  $('#panel').hidden = true; $('#nudge').hidden = true; $('#launcher').hidden = false; $('#onlineT').onchange();
+  applyPage(); window.scrollTo(0, 0); scheduleNudge();
+}
+$('#resetBtn').onclick = reset;
+$('#pageSel').onchange = reset;
+$('#knownT').onchange = reset;
+reset();
+</script>
+</body>
+</html>
