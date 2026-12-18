@@ -401,12 +401,10 @@ async function openChat(trigger, firstTopic) {
     chips([['Start my application', applyNow, 'check'], ['Fees & EMI', topicFees, 'rupee'], ['Talk to my counsellor', topicCounsellor, 'headset']]);
     return;
   }
-  if (firstTopic) {
-    await bot(`<p>Hi! I’m the D Y Patil Online admissions assistant. I can see you’re on the <b>${esc(P().name)}</b> page.</p>`, { delay: 400 });
-    me(firstTopic[0]); return firstTopic[1]();
-  }
-  await bot(`<p>Hi! I’m the D Y Patil Online admissions assistant, an AI that answers from university information.</p><p>You’re looking at <b>${esc(P().long)}</b>. What would you like to know?</p>`);
-  menuChips();
+  // Lead first: verify the number before answering anything.
+  if (firstTopic) me(firstTopic[0]);
+  await bot(`<p>Hi! I’m the D Y Patil Online admissions assistant. I can help with fees, eligibility and admission for <b>${esc(P().long)}</b>.</p>`, { delay: 500 });
+  askLead('start', firstTopic ? firstTopic[1] : null);
 }
 
 /* ---------------- Topics ---------------- */
@@ -560,6 +558,7 @@ async function applyNow() {
 }
 
 const LEAD_COPY = {
+  start: ['Let’s get started', 'First, verify your number so a counsellor can follow up and nothing gets lost if the chat closes.', ''],
   emi_plan: ['Get your EMI plan', 'We’ll WhatsApp your no-cost EMI options. Verify your number to continue.', 'EMI options are on their way to your WhatsApp.'],
   syllabus_pdf: ['Get the full syllabus', 'We’ll send the semester-wise syllabus PDF to your WhatsApp.', 'The syllabus PDF is on its way to your WhatsApp.'],
   apply: ['Reserve your seat', 'Verify your number so a counsellor can help you finish the application.', 'Your seat request is in.'],
@@ -614,11 +613,16 @@ async function askLead(intent, after) {
     S.lead = { id: 'L-' + Math.floor(100000 + Math.random() * 900000), name, phone: phone.value };
     c.querySelector('.card-b').innerHTML = `<p><span class="pill">${I.check}Verified · ${esc(name)} · ${maskPhone(phone.value)}</span></p>`;
     crm('lead_created', { lead_id: S.lead.id, intent, name, phone: maskPhone(phone.value), qualification: q, percentage_band: S.pct12, eligible: S.eligible, topics_viewed: S.intents });
-    leadDone(intent, after);
+    leadDone(intent, S.pending ? S.pending.after : after); S.pending = null;
   };
 }
 async function leadDone(intent, after) {
   const done = LEAD_COPY[intent][2];
+  if (intent === 'start') {
+    const first = esc(S.lead.name.split(' ')[0]);
+    if (after) { await bot(`<p>Thanks, ${first}! Here you go.</p>`, { delay: 300 }); return after(); }
+    await bot(`<p>Thanks, ${first}! What would you like to know?</p>`); return menuChips();
+  }
   if (intent === 'apply') return applyNow();
   if (intent === 'counsellor') { await bot(`<p>${done}</p>`, { delay: 300 }); return after && after(); }
   if (intent === 'callback') return after && after();
@@ -676,6 +680,12 @@ $('#composer').onsubmit = async e => {
   $('#msg').value = ''; me(v);
   if (S.handoff) { crm('message_to_counsellor', { text: v }); return bot('<p>Sure, let me check that for you.</p>', { human: true, delay: 1600 }); }
   const hit = RULES.find(([re]) => re.test(v));
+  if (!S.lead) {
+    // Question typed before verifying: keep it and answer once the lead is captured.
+    if (S.pending) S.pending.after = hit ? hit[1] : S.pending.after;
+    crm('question_before_lead', { text: v });
+    return bot('<p>Happy to answer that. Please verify your number above first and I’ll reply right after.</p>', { delay: 400 });
+  }
   if (hit) return hit[1]();
   S.unanswered.push(v); crm('unanswered_question', { text: v });
   await bot('<p>I don’t have a verified answer for that, and I’d rather not guess. A counsellor can answer it.</p>');
