@@ -88,7 +88,7 @@
   .launcher::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--brand); animation: ring 2.4s ease-out infinite; }
   @keyframes ring { 0% { transform: scale(.96); opacity: .5; } 80%, 100% { transform: scale(1.32); opacity: 0; } }
   @media (max-width: 520px) { .launcher { right: 14px; bottom: 14px; } .hello { right: 108px; bottom: 22px; width: min(228px, calc(100vw - 122px)); } }
-  @media (prefers-reduced-motion: reduce) { .row, .card, .chips, .topics, .panel, .hello, .otp-step.bad .otp-boxes { animation: none; } .launcher { transition: none; } .launcher::before { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .row, .card, .chips, .topics, .panel, .hello, .otp-step.bad .otp-boxes, .field { animation: none; } .launcher { transition: none; } .launcher::before { display: none; } }
   @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
 
   /* ---------- Chat panel ---------- */
@@ -244,6 +244,17 @@
   .foot { font-size: 11px; margin-top: 8px; }
   /* OTP step: four boxes drawn over one real input, so paste and SMS autofill work */
   .otp-boxes { display: none; }
+  /* While details are being collected the message bar is locked and the field sits in the chat */
+  .lockbar { display: none; height: 50px; border-radius: 25px; background: #f5f2f3; color: var(--ink-2); font-size: 14px; align-items: center; justify-content: center; gap: 8px; cursor: not-allowed; }
+  .lockbar svg { width: 17px; height: 17px; flex: none; }
+  .panel.intro .lockbar { display: flex; }
+  .panel.intro > .composer form { display: none; }
+  .stream .field { background: #fff; border: 0; border-radius: 18px; padding: 14px; box-shadow: 0 1px 3px rgba(40,10,18,.08); animation: pop .25s ease; }
+  .field label { display: block; font-size: 13px; font-weight: 600; color: var(--ink); margin-bottom: 8px; }
+  .field form { border-color: #cbbcc0; background: #fff; }
+  .field .err { color: #b3202a; font-size: 12.5px; margin: 8px 0 0; }
+  .field .err:empty { display: none; }
+  .field.invalid form:not(.otp-step) { border-color: #c0262d; }
   .composer form.otp-step { position: relative; height: 58px; padding: 0; justify-content: center; background: none; border-color: transparent; box-shadow: none; cursor: text; }
   .otp-step .otp-boxes { display: flex; gap: 12px; }
   .otp-step .send { display: none; }
@@ -353,8 +364,9 @@
   </div>
   <div class="progress" id="progress" role="progressbar" aria-label="Getting started" aria-valuemin="1" aria-valuemax="6"><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <div class="stream" id="stream" aria-live="polite"></div>
-  <div class="composer">
-    <form id="composer"><span class="cc" aria-hidden="true">+91</span><span class="otp-boxes" id="otpBoxes" aria-hidden="true"><i></i><i></i><i></i><i></i></span><input id="msg" placeholder="Ask a question…" autocomplete="off" aria-label="Message"><button class="send" aria-label="Send"><span data-icon="send"></span></button></form>
+  <div class="composer" id="bar">
+    <div class="lockbar" id="lockbar"><span data-icon="lock" style="display:grid"></span>Share your details to start chatting</div>
+    <form id="composer" novalidate><span class="cc" aria-hidden="true">+91</span><span class="otp-boxes" id="otpBoxes" aria-hidden="true"><i></i><i></i><i></i><i></i></span><input id="msg" placeholder="Ask a question…" autocomplete="off" aria-label="Message"><button class="send" aria-label="Send"><span data-icon="send"></span></button></form>
     <div class="foot">AI assistant · A counsellor can join anytime</div>
   </div>
 </section>
@@ -466,7 +478,7 @@ const QUALS = ['12th/ Higher Secondary', 'Pursuing Diploma / Bachelor’s', 'Com
 let S;
 function freshState() {
   return { program: $('#pageSel').value, trigger: null, opened: false, lead: null, qual: null, pct12: null, pct10ok: null, eligible: null,
-    intents: [], unanswered: [], handoff: false, ask: null, draft: {}, after: null };
+    intents: [], unanswered: [], handoff: false, ask: null, draft: {} };
 }
 S = freshState();
 const P = () => PROGRAMS[S.program];
@@ -551,43 +563,57 @@ const first = () => S.lead.name.split(' ')[0];
 
 /* ---------------- Progressive intro: the website form's fields, in its order, one at a time ---------------- */
 const ASK = {
-  phone: { n: 1, ph: 'Phone number', mode: 'tel', ac: 'tel-national' },
-  otp: { n: 2, ph: '4-digit code', mode: 'numeric', ac: 'one-time-code' },
-  name: { n: 3, ph: 'Full name', mode: 'text', ac: 'name' },
-  email: { n: 4, ph: 'Email ID', mode: 'email', ac: 'email' },
-  qual: { n: 5, ph: 'Or type your qualification', mode: 'text', ac: 'off' },
-  program: { n: 6, ph: 'Or type a programme', mode: 'text', ac: 'off' },
+  phone: { n: 1, label: 'Phone number', ph: '10-digit number', mode: 'tel', ac: 'tel-national' },
+  otp: { n: 2, label: '4-digit code', ph: '4-digit code', mode: 'numeric', ac: 'one-time-code' },
+  name: { n: 3, label: 'Full name', ph: 'Your full name', mode: 'text', ac: 'name' },
+  email: { n: 4, label: 'Email ID', ph: 'name@example.com', mode: 'email', ac: 'email' },
+  qual: { n: 5, list: true },
+  program: { n: 6, list: true },
 };
-const QUESTION = /\?|^(what|how|when|why|where|which|can|is|are|do|does|tell)\b|\b(fees?|emi|cost|eligib\w*|syllabus|admissions?|salary|placements?|documents?|counsell?or|certificat\w*|ugc|naac)\b/i;
 let otpTimer;
 function drawOtp() {
-  const v = S.ask === 'otp' ? $('#msg').value : '';
+  const v = S.ask === 'otp' ? $('#msg').value.replace(/\D/g, '').slice(0, 4) : '';
   $('#otpBoxes').querySelectorAll('i').forEach((b, k) => { b.textContent = v[k] || ''; b.classList.toggle('full', k < v.length); b.classList.toggle('on', k === Math.min(v.length, 3)); });
 }
 // Digits only; submits itself once the fourth digit is in.
 $('#msg').addEventListener('input', e => {
+  if (S.ask) fieldError('');
   if (S.ask !== 'otp') return;
   e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);
   $('#composer').classList.remove('bad'); drawOtp(); clearTimeout(otpTimer);
   if (e.target.value.length === 4) otpTimer = setTimeout(() => $('#composer').requestSubmit(), 250);
 });
+// The one input form moves between the message bar and a field card in the chat.
+function dockForm() {
+  const f = $('#composer'), c = f.closest('.field');
+  $('#bar').insertBefore(f, $('#bar .foot')); if (c) c.remove();
+}
+function placeField(st, step) {
+  if (S !== st || S.ask !== step || ASK[step].list) return;
+  const c = el(`<div class="composer field"><label for="msg">${ASK[step].label}</label><p class="err" role="alert"></p></div>`);
+  c.insertBefore($('#composer'), c.lastElementChild); add(c);
+  $('#msg').focus({ preventScroll: true });
+}
+function fieldError(t) {
+  const c = $('.field'); if (!c) return;
+  c.querySelector('.err').textContent = t; c.classList.toggle('invalid', !!t);
+  $('#msg').setAttribute('aria-invalid', !!t); if (t) scroll();
+}
 function setAsk(step) {
-  S.ask = step;
-  const a = ASK[step], i = $('#msg');
+  dockForm(); S.ask = step; clearTimeout(otpTimer);
+  const a = ASK[step], i = $('#msg'), f = $('#composer');
   $('#panel').classList.toggle('intro', !!step);
-  $('#composer').classList.toggle('phone-step', step === 'phone');
-  $('#composer').classList.toggle('otp-step', step === 'otp'); $('#composer').classList.remove('bad');
-  clearTimeout(otpTimer); if (step === 'otp') i.value = ''; drawOtp();
-  i.placeholder = a ? a.ph : 'Ask a question…';
-  i.inputMode = a ? a.mode : 'text'; i.autocomplete = a ? a.ac : 'off';
-  i.setAttribute('aria-label', a ? a.ph : 'Message');
+  f.classList.toggle('phone-step', step === 'phone'); f.classList.toggle('otp-step', step === 'otp'); f.classList.remove('bad');
+  i.value = ''; i.disabled = !!(a && a.list); i.removeAttribute('aria-invalid'); drawOtp();
+  i.placeholder = a && a.ph || 'Ask a question…';
+  i.inputMode = a && a.mode || 'text'; i.autocomplete = a && a.ac || 'off';
+  a ? i.removeAttribute('aria-label') : i.setAttribute('aria-label', 'Message');
   $('#progress').querySelectorAll('i').forEach((b, k) => b.classList.toggle('on', a && k < a.n));
   if (a) $('#progress').setAttribute('aria-valuenow', a.n);
 }
 async function startIntro() {
   crm('intro_started'); welcome('Hi there!', 'Ask me about fees, eligibility and admission for any online programme.');
-  const p = askPhone('I’m your D Y Patil Online admissions assistant. To get started,', 500); $('#msg').focus();
-  return p;
+  return askPhone('I’m your D Y Patil Online admissions assistant. To get started,', 500);
 }
 /* ---------------- Programme choice ---------------- */
 // Reads a programme out of typed text. Returns null if none, or if more than one is named.
@@ -616,25 +642,21 @@ function programList(onPick) {
   scroll();
 }
 async function askEmail(lead) {
-  setAsk('email');
+  setAsk('email'); const st = S;
   await bot(`<p>${lead} What’s your email ID?</p>`);
+  placeField(st, 'email');
 }
 async function askQual(lead) {
   setAsk('qual'); const st = S;
   await bot(`<p>${lead} What’s your highest qualification?</p>`);
   stepChips(st, 'qual');
 }
-function saveQual(q, how) {
-  S.lead.qualification = q; crm('lead_updated', { lead_id: S.lead.id, highest_qualification: q, how });
+function saveQual(q) {
+  S.lead.qualification = q; crm('lead_updated', { lead_id: S.lead.id, highest_qualification: q });
   return askProgram('Got it.');
 }
-function detectQual(v) {
-  const i = [/post.?grad|master|\bpg\b|\bm\.?(ba|ca|com|sc|tech)\b/i, /pursu|studying|current|final year/i, /diploma|polytechnic/i, /graduat|bachelor|degree|\bug\b|\bb\.?(ba|ca|com|sc|tech|e|a)\b/i, /12|higher sec|hsc|inter|twelfth/i].findIndex(re => re.test(v));
-  return i < 0 ? null : QUALS[[4, 1, 2, 3, 0][i]];
-}
-// Last intro question. Skipped if the visitor already named a programme while asking something.
+// Last intro question
 async function askProgram(lead) {
-  if (S.picked) return finishIntro(lead);
   setAsk('program'); const st = S;
   await bot(`<p>${lead} Last one: which programme are you interested in?</p>`);
   stepChips(st, 'program');
@@ -652,86 +674,67 @@ async function switchProgram(k, how, next) {
 }
 
 async function askPhone(lead, delay) {
-  setAsk('phone');
+  setAsk('phone'); const st = S;
   await bot(`<p>${lead} ${/,$/.test(lead) ? 'what' : 'What'}’s your phone number? I’ll text a 4-digit code to verify it.</p><p class="note">By sharing it you agree to the privacy policy and to be contacted on email, SMS, WhatsApp or call about admissions.</p>`, { delay });
+  placeField(st, 'phone');
 }
 // Buttons that go with a step. Skipped if the chat was reset or moved on while the bot was typing.
 function stepChips(st, step) {
   if (S !== st || S.ask !== step) return;
   if (step === 'program') programList(k => { setProgram(k, 'list'); finishIntro(`${P().name}, great choice.`); });
-  if (step === 'qual') { const w = chips(QUALS.map(q => [q, () => saveQual(q, 'list')])); w.classList.add('topics', 'plain'); w.querySelectorAll('.chip').forEach(b => b.insertAdjacentHTML('beforeend', I.dot)); scroll(); }
+  if (step === 'qual') { const w = chips(QUALS.map(q => [q, () => saveQual(q)])); w.classList.add('topics', 'plain'); w.querySelectorAll('.chip').forEach(b => b.insertAdjacentHTML('beforeend', I.dot)); scroll(); }
   if (step === 'otp') chips([['Resend code', () => { crm('otp_resent', { phone: maskPhone(S.draft.phone) }); askOtp('Sent again. Enter the new code below.'); }, 'refresh'], ['Change number', () => askPhone('No problem.'), 'phone']]);
 }
 async function askOtp(text) {
-  setAsk('otp'); $('#msg').focus(); const st = S;
+  setAsk('otp'); const st = S;
   await bot(`<p>${text}</p>`);
+  placeField(st, 'otp');
   stepChips(st, 'otp');
 }
 async function finishIntro(text) {
   setAsk(null); const st = S;
-  const next = S.after; S.after = null;
-  await bot(`<p>${text} ${next ? 'Now, about your question:' : 'What would you like to know?'}</p>`);
-  if (S !== st) return;
-  next ? next() : menuChips();
+  await bot(`<p>${text} What would you like to know?</p>`);
+  if (S === st) menuChips();
 }
-async function answerIntro(v) {
+// Checks the field first: a mistake shows under the field, a good answer becomes a chat bubble.
+function answerIntro(v) {
   const step = S.ask;
-  const named = step === 'otp' ? null : detectProgram(v);
-  if (named && (step === 'program' || QUESTION.test(v))) setProgram(named, 'typed');
-  if (step === 'program' && named) {
-    if (QUESTION.test(v)) {
-      const hit = RULES.find(([re]) => re.test(v));
-      S.after = hit ? hit[1] : () => unanswered(v);
-      crm('question_during_intro', { text: v, step });
-    }
-    return finishIntro(`${P().name}, great choice.`);
-  }
-  if (step === 'program' && !QUESTION.test(v)) {
-    const st = S;
-    await bot('<p>I didn’t recognise that programme. Please pick one from the list.</p>');
-    return stepChips(st, 'program');
-  }
-  if (step === 'qual' && !QUESTION.test(v)) {
-    const q = detectQual(v), st = S;
-    if (q) return saveQual(q, 'typed');
-    await bot('<p>Please pick the closest option from the list.</p>');
-    return stepChips(st, 'qual');
-  }
-  if (step === 'name' || QUESTION.test(v)) {
-    if (QUESTION.test(v)) {
-      const hit = RULES.find(([re]) => re.test(v));
-      S.after = hit ? hit[1] : () => unanswered(v);
-      crm('question_during_intro', { text: v, step });
-      const st = S;
-      await bot(`<p>Good question, I’ll answer it as soon as we’re set up. ${{ phone: 'What’s your phone number?', otp: 'What’s the 4-digit code?', name: 'What’s your full name?', email: 'What’s your email ID?', qual: 'What’s your highest qualification?', program: 'Which programme are you interested in?' }[step]}</p>`);
-      return stepChips(st, step);
-    }
-    const name = v.replace(/^(hi|hello|hey)[,!. ]+/i, '').replace(/^(my name is|i am|i['’]?m|this is)\s+/i, '').replace(/[.!]+$/, '').trim();
-    if (!/^[\p{L}\p{M}][\p{L}\p{M} .'’-]{1,49}$/u.test(name) || /^(hi|hello|hey|yes|no|ok|okay)$/i.test(name)) return bot('<p>Sorry, I didn’t catch that. What name should I use?</p>');
-    S.lead.name = name; crm('lead_updated', { lead_id: S.lead.id, name });
-    return askEmail(`Nice to meet you, ${esc(name.split(' ')[0])}!`);
-  }
   if (step === 'phone') {
-    if (/^(hi+|hello|hey|namaste|yes|ok|okay)[\s!.]*$/i.test(v)) return askPhone('Hello! To get started,');
     const d = v.replace(/\D/g, '').replace(/^(?:91|0)(?=\d{10}$)/, '');
-    if (!/^[6-9]\d{9}$/.test(d)) return bot('<p>That doesn’t look like a valid Indian mobile number. Please send all 10 digits, for example 98765 43210.</p>');
+    if (!/^[6-9]\d{9}$/.test(d) || /[a-z]/i.test(v)) return fieldError('Enter a valid 10-digit Indian mobile number.');
+    dockForm(); me('+91 ' + d);
     S.draft.phone = d; crm('otp_sent', { phone: maskPhone(d) });
     return askOtp(`Thanks! I’ve sent a code to <b>+91&nbsp;${d}</b>. Enter it below.`);
   }
   if (step === 'otp') {
-    const c = v.replace(/\s/g, '');
-    if (!/^\d{4}$/.test(c)) return askOtp('The code is 4 digits. Could you check it and try again?');
-    if (c === '1111') { crm('otp_failed'); const p = askOtp('That code didn’t match. Please try again.'); $('#composer').classList.add('bad'); return p; }
+    if (!/^\d{4}$/.test(v)) return fieldError('Enter all 4 digits.');
+    if (v === '1111') {
+      crm('otp_failed'); $('#msg').value = ''; drawOtp(); fieldError('That code didn’t match. Please try again.');
+      const f = $('#composer'); f.classList.remove('bad'); void f.offsetWidth; return f.classList.add('bad');
+    }
+    dockForm(); me('••••');
     S.lead = { id: 'L-' + Math.floor(100000 + Math.random() * 900000), name: '', phone: S.draft.phone };
     crm('lead_created', { lead_id: S.lead.id, phone: maskPhone(S.lead.phone), verified: true });
-    setAsk('name');
-    return bot('<p>You’re verified. What’s your full name?</p>');
+    return askName();
   }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) {
-    return bot('<p>That email doesn’t look right. Could you check it and send it again?</p>');
+  if (step === 'name') {
+    const name = v.replace(/\s+/g, ' ');
+    if (!/^[\p{L}\p{M}][\p{L}\p{M} .'’-]{1,49}$/u.test(name)) return fieldError('Enter your full name, using letters only.');
+    dockForm(); me(name);
+    S.lead.name = name; crm('lead_updated', { lead_id: S.lead.id, name });
+    return askEmail(`Nice to meet you, ${esc(first())}!`);
   }
-  S.lead.email = v; crm('lead_updated', { lead_id: S.lead.id, email: v });
-  return askQual(`Thanks, ${esc(first())}!`);
+  if (step === 'email') {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return fieldError('Enter a valid email, for example name@example.com.');
+    dockForm(); me(v);
+    S.lead.email = v; crm('lead_updated', { lead_id: S.lead.id, email: v });
+    return askQual(`Thanks, ${esc(first())}!`);
+  }
+}
+async function askName() {
+  setAsk('name'); const st = S;
+  await bot('<p>You’re verified. What’s your full name?</p>');
+  placeField(st, 'name');
 }
 
 /* ---------------- Topics ---------------- */
@@ -971,8 +974,9 @@ const RULES = [
 $('#composer').onsubmit = async e => {
   e.preventDefault();
   const v = $('#msg').value.trim(); if (!v) return;
-  clearTimeout(otpTimer); $('#msg').value = ''; drawOtp(); me(S.ask === 'otp' && /^[\d\s]+$/.test(v) ? '••••' : v);
-  if (S.ask) return answerIntro(v);
+  // Nothing but the requested field is accepted until the details are in.
+  if (S.ask) { clearTimeout(otpTimer); if ($('.field')) answerIntro(v); return; }
+  $('#msg').value = ''; me(v);
   if (S.handoff) { crm('message_to_counsellor', { text: v }); return bot('<p>Sure, let me check that for you.</p>', { human: true, delay: 1600 }); }
   const hit = RULES.find(([re]) => re.test(v)), k = detectProgram(v);
   if (/(change|switch|other|another|different|all|list|which)\b.*(program|course|degree)/i.test(v) && !k) return changeProgram();
@@ -1008,7 +1012,7 @@ $('#sizeBtn').onclick = e => { const big = $('#panel').classList.toggle('big'); 
 $('#menuBtn').onclick = () => $('#menu').hidden = !$('#menu').hidden;
 $('#menu').onclick = e => {
   const a = e.target.closest('button'); if (!a) return; $('#menu').hidden = true;
-  if (a.dataset.act === 'restart') { stream.innerHTML = ''; const { lead, program, picked } = S; S = freshState(); Object.assign(S, { lead, program, picked }); setAsk(null); openChat('restart'); }
+  if (a.dataset.act === 'restart') { dockForm(); stream.innerHTML = ''; const { lead, program, picked } = S; S = freshState(); Object.assign(S, { lead, program, picked }); setAsk(null); openChat('restart'); }
   if (a.dataset.act === 'program') { me('Change programme'); changeProgram(); }
   if (a.dataset.act === 'counsellor') { me('Talk to a counsellor'); topicCounsellor(); }
   if (a.dataset.act === 'whatsapp') { me('Continue on WhatsApp'); goWhatsApp(); }
@@ -1024,7 +1028,7 @@ function applyPage() {
   document.title = 'DY Patil ' + p.name + ': admissions assistant prototype';
 }
 function reset() {
-  stream.innerHTML = ''; $('#crmEv').innerHTML = '<div style="color:#888">No events yet. Open the chat to start.</div>';
+  dockForm(); stream.innerHTML = ''; $('#crmEv').innerHTML = '<div style="color:#888">No events yet. Open the chat to start.</div>';
   S = freshState(); setAsk(null); $('#panel').classList.remove('big');
   if ($('#knownT').checked) { S.lead = { id: 'L-482913', name: 'Riya Sharma', phone: '9876502168', qualification: P().elig.needsGrad ? QUALS[3] : QUALS[0] }; S.qual = P().elig.needsGrad ? 'Graduate' : '12th'; S.pct12 = 'Above 60%'; S.eligible = true; }
   $('#panel').hidden = true; $('#launcher').hidden = false; $('#onlineT').onchange();
