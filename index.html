@@ -137,6 +137,9 @@
   .kv span { color: var(--ink-2); } .kv b { text-align: right; font-weight: 600; }
   .kv .total { border-top: 1px dashed var(--line); padding-top: 8px; }
   .note { font-size: 11.5px; color: var(--ink-3); margin-top: 8px; }
+  .bubble ul.ans { margin: 2px 0 6px; padding-left: 18px; } .bubble ul.ans li { margin: 2px 0; }
+  .srcs { font-size: 11.5px; color: var(--ink-3); margin-top: 8px !important; }
+  .srcs a { color: var(--brand); text-decoration: underline; text-underline-offset: 2px; }
   .pill { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; padding: 3px 9px; border-radius: 99px; background: var(--ok-tint); color: var(--ok); }
   .pill svg { width: 13px; height: 13px; }
   .pill.warn { background: var(--warn-tint); color: var(--warn); }
@@ -304,6 +307,7 @@
   <label><input type="checkbox" id="knownT"><span class="toggle"></span>Returning visitor</label>
   <span class="spacer"></span>
   <span style="opacity:.7">Test OTP: any 4 digits · 1111 = wrong code</span>
+  <span style="opacity:.7" id="engine"></span>
   <button id="crmBtn">CRM events</button>
   <button id="resetBtn">Reset</button>
 </div>
@@ -467,6 +471,14 @@ const PROGRAMS = {
   BCAP: { name: 'Online BCA Plus', short: 'BCA Plus', icon: 'code' },
 };
 
+/* ---------------- Answer engine ---------------- */
+// Once the learner's details are in, typed questions go to an open source model (Llama 3.1 8B on
+// Cloudflare Workers AI) that answers only from the dypatiledu.com knowledge base. See worker/README.md.
+// Paste the deployed worker's address here. While it's empty, the bot answers from its built-in topics only.
+// To try a worker without editing this file, open the page with ?api=https://your-worker.workers.dev
+const ANSWER_API_URL = '';
+const ANSWER_API = (new URLSearchParams(location.search).get('api') || ANSWER_API_URL).replace(/\/+$/, '');
+
 /* ---------------- State ---------------- */
 const $ = s => document.querySelector(s);
 const stream = $('#stream');
@@ -476,7 +488,7 @@ const QUALS = ['12th/ Higher Secondary', 'Pursuing Diploma / Bachelor’s', 'Com
 let S;
 function freshState() {
   return { program: $('#pageSel').value, trigger: null, opened: false, lead: null, qual: null, pct12: null, pct10ok: null, eligible: null,
-    intents: [], unanswered: [], ask: null, draft: {} };
+    intents: [], unanswered: [], ask: null, draft: {}, chat: [] };
 }
 S = freshState();
 const P = () => PROGRAMS[S.program];
@@ -965,6 +977,13 @@ $('#composer').onsubmit = async e => {
   $('#msg').value = ''; me(v);
   const hit = RULES.find(([re]) => re.test(v)), k = detectProgram(v);
   if (/(change|switch|other|another|different|all|list|which)\b.*(program|course|degree)/i.test(v) && !k) return changeProgram();
+  if (ANSWER_API && S.lead) {
+    // Requests to do something stay with the flow; questions go to the model.
+    const act = ACTIONS.find(([re]) => re.test(v));
+    if (act) return act[1]();
+    if (k && k !== S.program && justProgram(v)) return switchProgram(k, 'typed');
+    return askModel(v, k, hit);
+  }
   if (k && k !== S.program) return switchProgram(k, 'typed', hit && hit[1]);
   if (k && !hit) return switchProgram(k, 'typed');
   if (hit) return hit[1]();
@@ -974,6 +993,66 @@ async function unanswered(v) {
   S.unanswered.push(v); crm('unanswered_question', { text: v });
   await bot('<p>I’m not sure about that one, and I don’t want to guess. A counsellor can give you the right answer.</p>');
   chips([['Talk to a counsellor', topicCounsellor, 'phone'], ['Show me the main topics', () => menuChips()]]);
+}
+
+/* ---------------- Model answers from the website ---------------- */
+const ACTIONS = [
+  [/\b(human|counsell?or|talk to (a|some)one|speak to|call me|call ?back|real person|agent)\b/i, topicCounsellor],
+  [/\b(apply now|start (my )?application|reserve (my )?seat|i want to (apply|join|enrol+))\b/i, applyNow],
+  [/whats ?app/i, goWhatsApp],
+];
+// "MBA" or "what about the online MBA" switches programme. A real question goes to the model.
+const justProgram = v => v.replace(/\b(online|programs?|programmes?|courses?|degrees?|plus|mba|bba|mca|bca|the|what|about|tell|me|show|and|in|of)\b|[+?.!]/gi, '').trim().length < 3;
+// After an answer, the matching topic card is one tap away.
+const TOPIC_CHIP = new Map([[topicFees, ['See fee breakdown', 'rupee']], [topicElig, ['Check my eligibility', 'check']], [topicSyllabus, ['See the syllabus', 'book']],
+  [topicCerts, ['See certifications', 'award']], [topicCareers, ['See career outcomes', 'brief']], [topicDocs, ['Documents checklist', 'doc']]]);
+function answerHtml(text) {
+  const out = []; let list = [];
+  const flush = () => { if (list.length) out.push('<ul class="ans">' + list.map(l => `<li>${esc(l)}</li>`).join('') + '</ul>'); list = []; };
+  text.replace(/\*\*/g, '').split('\n').map(l => l.trim()).filter(Boolean).forEach(l => {
+    const b = l.match(/^[-•*]\s+(.*)/);
+    if (b) list.push(b[1]); else { flush(); out.push(`<p>${esc(l)}</p>`); }
+  });
+  flush();
+  return out.join('');
+}
+function sourcesHtml(sources) {
+  const ok = (sources || []).filter(s => /^https:\/\/www\.dypatiledu\.com(\/|$)/.test(s.url));
+  if (!ok.length) return '';
+  return `<p class="srcs">From ${ok.map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>`).join(' · ')}</p>`;
+}
+async function askModel(v, k, hit) {
+  const st = S;
+  if (k && k !== S.program) setProgram(k, 'typed');
+  track('question');
+  byline('bot');
+  const row = add(el('<div class="row"><div class="bubble"><span class="typing"><i></i><i></i><i></i></span></div></div>'));
+  let res = null;
+  try {
+    const r = await fetch(ANSWER_API + '/ask', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(20000),
+      // Only what helps answer the question. No name, phone or email leaves the page.
+      body: JSON.stringify({ question: v, program: S.program, qualification: S.lead.qualification || S.qual || null, history: S.chat.slice(-4) }),
+    });
+    if (r.ok) res = await r.json();
+  } catch (e) { res = null; }
+  if (S !== st) return;
+  if (!res || res.error) {
+    row.remove(); crm('answer_failed', { question: v });
+    return hit ? hit[1]() : unanswered(v);
+  }
+  if (!res.answered) {
+    row.remove(); crm('answer_not_on_site', { question: v });
+    return hit && TOPIC_CHIP.has(hit[1]) ? hit[1]() : unanswered(v);
+  }
+  row.querySelector('.bubble').innerHTML = answerHtml(res.answer) + sourcesHtml(res.sources);
+  hydrateIcons(row); scroll();
+  S.chat.push({ role: 'user', text: v }, { role: 'assistant', text: res.answer });
+  crm('question_answered', { question: v, sources: (res.sources || []).map(s => s.url) });
+  const next = [];
+  if (hit && TOPIC_CHIP.has(hit[1]) && P().fee) { const [label, icon] = TOPIC_CHIP.get(hit[1]); next.push([label, hit[1], icon]); }
+  next.push(['Talk to a counsellor', topicCounsellor, 'phone']);
+  chips(next);
 }
 
 /* ---------------- Utilities ---------------- */
@@ -1019,6 +1098,7 @@ function reset() {
   if ($('#knownT').checked) { S.lead = { id: 'L-482913', name: 'Riya Sharma', phone: '9876502168', qualification: P().elig.needsGrad ? QUALS[3] : QUALS[0] }; S.qual = P().elig.needsGrad ? 'Graduate' : '12th'; S.pct12 = 'Above 60%'; S.eligible = true; }
   $('#panel').hidden = true; $('#launcher').hidden = false; showStatus();
   applyPage(); window.scrollTo(0, 0); scheduleHello();
+  $('#engine').textContent = ANSWER_API ? '· Typed questions: open source model' : '· Typed questions: built-in topics';
 }
 $('#resetBtn').onclick = reset;
 $('#pageSel').onchange = reset;

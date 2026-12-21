@@ -114,7 +114,6 @@ async function main() {
       await sleep(250);
     }
   }));
-  pages.sort((a, b) => a.url.localeCompare(b.url));
 
   // Lines that repeat on many pages are menus, footers and form labels.
   // They're kept once, on a site-wide page, instead of in every passage.
@@ -122,12 +121,20 @@ async function main() {
   pages.forEach(p => new Set(p.lines).forEach(l => count.set(l, (count.get(l) || 0) + 1)));
   const boiler = new Set([...count].filter(([l, n]) => n >= Math.max(5, pages.length * 0.3) && !l.startsWith('§')).map(([l]) => l));
 
-  const chunks = [];
+  // Programme and admissions pages first, so a passage that also appears in a blog post is kept on the main page.
+  pages.sort((a, b) => /\/blog\/./.test(a.url) - /\/blog\/./.test(b.url) || a.url.localeCompare(b.url));
+  const chunks = [], seen = new Set();
   for (const p of pages) {
     const kind = /\/blog\/./.test(p.url) ? 'blog' : 'page';
     const parts = chunk(p, boiler);
     if (p.description && parts.length) parts[0].text = p.description + '\n' + parts[0].text;
-    parts.forEach(c => chunks.push({ id: chunks.length, url: p.url, title: p.title || p.url, kind, ...c }));
+    for (const c of parts) {
+      // Pages repeat whole blocks (for example a desktop and a mobile copy). Keep each passage once.
+      const key = c.text.toLowerCase().replace(/[^a-z0-9₹]+/g, ' ').trim();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      chunks.push({ id: chunks.length, url: p.url, title: p.title || p.url, kind, ...c });
+    }
   }
   const common = [...boiler].filter(l => l.length > 25 && !/^(home|apply|enquire|menu|close|submit|read more|know more)/i.test(l));
   if (common.length) chunks.push({ id: chunks.length, url: SITE, title: 'Site-wide details (header and footer)', kind: 'page', section: '', text: common.join('\n').slice(0, CHUNK * 3) });
