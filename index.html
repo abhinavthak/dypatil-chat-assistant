@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
 <title>DY Patil Online BCA: admissions assistant prototype</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -23,7 +24,8 @@
     --radius: 14px;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: Poppins, system-ui, sans-serif; color: var(--ink); background: #fff; }
+  html, body { height: 100%; }
+  body { margin: 0; font-family: Poppins, system-ui, sans-serif; color: var(--ink); background: #fff; display: flex; flex-direction: column; overflow: hidden; }
   button { font: inherit; cursor: pointer; }
   input, select { font: inherit; }
 
@@ -42,31 +44,9 @@
   input:checked + .toggle::after { left: 15px; }
   .demo-bar input[type=checkbox] { display: none; }
 
-  /* ---------- Page mock ---------- */
-  .site-top { display: flex; align-items: center; justify-content: space-between; padding: 14px 6vw; gap: 20px; }
-  .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--brand); line-height: 1.05; font-size: 14px; }
-  .logo small { display: block; font-size: 10px; letter-spacing: .2em; color: var(--ink-2); font-weight: 500; }
-  .site-actions { display: flex; gap: 10px; align-items: center; }
-  .btn-outline { border: 1.5px solid var(--ink); background: #fff; border-radius: 99px; padding: 7px 16px; font-weight: 600; font-size: 13px; }
-  .btn-brand { border: 0; background: var(--brand); color: #fff; border-radius: 99px; padding: 9px 18px; font-weight: 600; font-size: 13px; }
-  .site-nav { background: var(--brand); display: flex; justify-content: space-around; padding: 12px 6vw; color: #fff; font-size: 14px; font-weight: 600; flex-wrap: wrap; gap: 8px; }
-  .hero { margin: 0 6vw; border-radius: 18px; min-height: 330px; padding: 56px 48px; color: #fff; display: flex; flex-direction: column; justify-content: center; gap: 16px;
-    background: linear-gradient(110deg, rgba(70,10,22,.92), rgba(120,30,50,.72)), repeating-linear-gradient(45deg, #5a1a26 0 18px, #642030 18px 36px); }
-  .hero .tag { align-self: flex-start; background: var(--brand); padding: 6px 14px; font-weight: 600; font-size: 14px; border-radius: 4px; }
-  .hero h1 { margin: 0; font-size: clamp(24px, 3.2vw, 38px); font-weight: 600; }
-  .hero .btn-brand { align-self: flex-start; border-radius: 6px; }
-  .content { display: grid; grid-template-columns: 1fr 340px; gap: 40px; padding: 40px 6vw 140px; }
-  .content h2 { margin-top: 0; font-weight: 600; }
-  .content p { color: var(--ink-2); line-height: 1.7; font-size: 14.5px; }
-  .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 24px 0; }
-  .fact { border: 1px solid var(--line); border-radius: 12px; padding: 14px; font-size: 13px; color: var(--ink-2); }
-  .fact b { display: block; color: var(--ink); font-size: 17px; margin-top: 4px; }
-  .page-form { border: 1px solid var(--line); border-radius: 14px; padding: 22px; align-self: start; position: sticky; top: 60px; }
-  .page-form h3 { margin: 0 0 4px; text-align: center; }
-  .page-form p { text-align: center; margin: 0 0 14px; font-size: 13px; }
-  .fake-input { border: 1px solid var(--line); border-radius: 8px; padding: 11px 12px; margin-bottom: 10px; font-size: 13px; color: var(--ink-3); }
-  .page-form .btn-brand { width: 100%; border-radius: 8px; opacity: .55; }
-  @media (max-width: 860px) { .content { grid-template-columns: 1fr; } .facts { grid-template-columns: 1fr 1fr; } .site-nav { display: none; } .hero { padding: 36px 24px; } }
+  /* ---------- The real programme page, behind the chat ---------- */
+  .site { flex: 1; width: 100%; min-height: 0; border: 0; background: #fff; }
+  @media (max-width: 860px) { .demo-bar { padding: 6px 12px; gap: 6px 12px; } .demo-bar .hint { display: none; } }
 
   /* ---------- Launcher ---------- */
   .launcher { position: fixed; right: 22px; bottom: 22px; z-index: 50; width: 84px; height: 84px; border: 0; padding: 0; background: none; border-radius: 50%;
@@ -293,7 +273,7 @@
 
 <!-- Demo controls: not part of the product -->
 <div class="demo-bar" role="region" aria-label="Prototype controls">
-  <b>PROTOTYPE</b>
+  <b>PROTOTYPE</b><span class="hint" style="opacity:.7">Not the official site</span>
   <label>Page
     <select id="pageSel">
       <option value="BCA">Online BCA</option>
@@ -306,43 +286,15 @@
   </label>
   <label><input type="checkbox" id="knownT"><span class="toggle"></span>Returning visitor</label>
   <span class="spacer"></span>
-  <span style="opacity:.7">Test OTP: any 4 digits · 1111 = wrong code</span>
-  <span style="opacity:.7" id="engine"></span>
-  <button id="crmBtn">CRM events</button>
+  <span class="hint" style="opacity:.7">Test OTP: any 4 digits · 1111 = wrong code</span>
+  <span class="hint" style="opacity:.7" id="engine"></span>
+  <button id="crmBtn" class="hint">CRM events</button>
   <button id="resetBtn">Reset</button>
 </div>
 
-<!-- Mock of the programme page -->
-<header class="site-top">
-  <div class="logo"><svg width="34" height="38" viewBox="0 0 34 38" aria-hidden="true"><path d="M17 1 32 6v12c0 9-6.5 15.6-15 19C8.5 33.6 2 27 2 18V6Z" fill="#9f1c34"/><path d="M10 15h14M10 20h14M12 25h10" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
-    <div>D Y PATIL<small>UNIVERSITY ONLINE</small></div></div>
-  <div class="site-actions"><button class="btn-outline">8956983919</button><button class="btn-brand">APPLY NOW</button></div>
-</header>
-<nav class="site-nav"><span>Home</span><span>MBA</span><span>BBA</span><span>MCA</span><span>BCA</span><span>MBA Plus</span><span>BBA Plus</span><span>Academics</span></nav>
-<section class="hero">
-  <span class="tag" id="heroTag">Data-Driven Decision-Making Module by PwC Academy</span>
-  <h1 id="heroTitle">Online BCA (Bachelor of Computer Applications)</h1>
-  <button class="btn-brand">Apply Now</button>
-</section>
-<main class="content">
-  <div>
-    <h2 id="aboutTitle">About the Online BCA Program</h2>
-    <p id="aboutText"></p>
-    <div class="facts">
-      <div class="fact">Duration<b id="factYears">3 years</b></div>
-      <div class="fact">Total fee<b id="factFee">₹1,32,000</b></div>
-      <div class="fact">Approvals<b>UGC · NAAC A++</b></div>
-    </div>
-    <p>Use the launcher in the bottom-right corner to open the assistant. It asks for a few details one at a time, then answers questions.</p>
-    <p style="height:900px"></p>
-  </div>
-  <aside class="page-form">
-    <h3>Admissions Open Now</h3>
-    <p>No-Cost EMI Available | Enroll Now</p>
-    <div class="fake-input">+91 Phone Number</div><div class="fake-input">Full name*</div><div class="fake-input">Email Id*</div><div class="fake-input">Highest qualification</div><div class="fake-input" id="formProg">BCA</div>
-    <button class="btn-brand">Request a Callback</button>
-  </aside>
-</main>
+<!-- The live programme page from dypatiledu.com. The sandbox keeps its scripts and forms off, so a demo
+     can't send a lead to the admissions team, count as a visit in analytics, or open the site's own chat. -->
+<iframe class="site" id="site" title="D Y Patil University Online programme page" sandbox="allow-same-origin" referrerpolicy="no-referrer"></iframe>
 
 <!-- Assistant -->
 <button class="launcher" id="launcher" aria-label="Open admissions chat"><span class="face" data-icon="avatarLauncher"></span><span class="dot"></span></button>
@@ -1119,8 +1071,8 @@ function showStatus() { $('#status').innerHTML = `<i></i>${esc(P().name)} · AI 
 
 function applyPage() {
   const p = P();
-  $('#heroTitle').textContent = p.long; $('#heroTag').textContent = p.hero; $('#aboutTitle').textContent = 'About the ' + p.name + ' Program';
-  $('#factFee').textContent = p.fee.total; $('#formProg').textContent = p.short; $('#factYears').textContent = p.years + ' years'; $('#aboutText').textContent = 'A UGC-entitled online degree from D Y Patil University. ' + p.about; showStatus();
+  const url = 'https://www.dypatiledu.com' + p.path; if ($('#site').src !== url) $('#site').src = url;
+  showStatus();
   document.title = 'DY Patil ' + p.name + ': admissions assistant prototype';
 }
 function reset() {
