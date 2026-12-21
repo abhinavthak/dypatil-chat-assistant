@@ -344,7 +344,7 @@
 <!-- Assistant -->
 <button class="launcher" id="launcher" aria-label="Open admissions chat"><span class="face" data-icon="avatarLauncher"></span><span class="dot"></span></button>
 <div class="hello" id="hello" hidden>
-  <button class="open" id="helloOpen"><b>Hi! Need help?</b><span id="helloText"></span></button>
+  <button class="open" id="helloOpen"><b id="helloTitle"></b><span id="helloText"></span></button>
   <button class="x" id="helloX" aria-label="Dismiss message"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
 </div>
 
@@ -365,9 +365,9 @@
   <div class="progress" id="progress" role="progressbar" aria-label="Getting started" aria-valuemin="1" aria-valuemax="6"><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <div class="stream" id="stream" aria-live="polite"></div>
   <div class="composer" id="bar">
-    <div class="lockbar" id="lockbar"><span data-icon="lock" style="display:grid"></span>Share your details to start chatting</div>
+    <div class="lockbar" id="lockbar"><span data-icon="lock" style="display:grid"></span>Answer above to start chatting</div>
     <form id="composer" novalidate><span class="cc" aria-hidden="true">+91</span><span class="otp-boxes" id="otpBoxes" aria-hidden="true"><i></i><i></i><i></i><i></i></span><input id="msg" placeholder="Ask a question…" autocomplete="off" aria-label="Message"><button class="send" aria-label="Send"><span data-icon="send"></span></button></form>
-    <div class="foot">AI assistant · A counsellor can join anytime</div>
+    <div class="foot">AI assistant · Counsellors available 9 AM – 8 PM</div>
   </div>
 </section>
 
@@ -534,7 +534,7 @@ function chips(list) {
   return add(wrap);
 }
 async function noDetails() {
-  await bot(`<p>I don’t have published details for ${esc(P().name)} yet, and I’d rather not guess. A counsellor can share them.</p>`);
+  await bot(`<p>I don’t have confirmed details for ${esc(P().name)} yet. A counsellor can take you through the fees, eligibility and syllabus.</p>`);
   chips([['Talk to a counsellor', topicCounsellor, 'headset'], ['Change programme', changeProgram, 'refresh']]);
 }
 function menuChips(exclude) {
@@ -555,8 +555,8 @@ async function openChat(trigger) {
   S.opened = true; S.trigger = trigger;
   crm('chat_opened', { trigger, returning_visitor: !!S.lead });
   if (!S.lead) return startIntro();
-  welcome(`Welcome back, ${esc(first())}!`, `Let’s continue with ${esc(P().name)}.`);
-  await bot(`<p>Last time you looked at ${esc(P().name)}${S.eligible ? ' and you’re eligible' : ''}.</p><p>Want to pick up where you left off?</p>`);
+  welcome(`Welcome back, ${esc(first())}!`, 'Good to see you again.');
+  await bot(`<p>You were looking at <b>${esc(P().name)}</b>${S.eligible ? ', and you’re eligible for it' : ''}. Shall we carry on from there?</p>`);
   chips([['Start my application', applyNow, 'check'], ['Fees & EMI', topicFees, 'rupee'], ['Talk to my counsellor', topicCounsellor, 'headset']]);
 }
 const first = () => S.lead.name.split(' ')[0];
@@ -612,8 +612,8 @@ function setAsk(step) {
   if (a) $('#progress').setAttribute('aria-valuenow', a.n);
 }
 async function startIntro() {
-  crm('intro_started'); welcome('Hi there!', 'Ask me about fees, eligibility and admission for any online programme.');
-  return askPhone('I’m your D Y Patil Online admissions assistant. To get started,', 500);
+  crm('intro_started'); welcome('Hi there!', 'Let’s find the online degree that fits you.');
+  return askPhone('I’m the D Y Patil Online assistant. I can help with fees, eligibility and admission.</p><p>First, what’s your phone number? I’ll text you a 4-digit code to confirm it.', 500);
 }
 /* ---------------- Programme choice ---------------- */
 // Reads a programme out of typed text. Returns null if none, or if more than one is named.
@@ -643,47 +643,48 @@ function programList(onPick) {
 }
 async function askEmail(lead) {
   setAsk('email'); const st = S;
-  await bot(`<p>${lead} What’s your email ID?</p>`);
+  await bot(`<p>${lead} Which email should we send programme details to?</p>`);
   placeField(st, 'email');
 }
 async function askQual(lead) {
   setAsk('qual'); const st = S;
-  await bot(`<p>${lead} What’s your highest qualification?</p>`);
+  await bot(`<p>${lead} What’s your highest qualification?</p><p>I’ll use it to check which programmes you can apply for.</p>`);
   stepChips(st, 'qual');
 }
 function saveQual(q) {
   S.lead.qualification = q; crm('lead_updated', { lead_id: S.lead.id, highest_qualification: q });
-  return askProgram('Got it.');
+  return askProgram('Almost done!');
 }
 // Last intro question
 async function askProgram(lead) {
   setAsk('program'); const st = S;
-  await bot(`<p>${lead} Last one: which programme are you interested in?</p>`);
+  await bot(`<p>${lead} Which programme are you interested in?</p>`);
   stepChips(st, 'program');
 }
+const aboutLine = () => P().fee ? `What would you like to know about <b>${esc(P().name)}</b>?` : `A counsellor can take you through <b>${esc(P().name)}</b>.`;
 async function changeProgram() {
   const st = S;
-  await bot('<p>Sure. Which programme would you like to look at?</p>');
+  await bot('<p>Sure. Which one would you like to see?</p>');
   if (S === st) programList(k => switchProgram(k, 'list'));
 }
 async function switchProgram(k, how, next) {
   setProgram(k, how);
-  if (S.handoff) return bot(`<p>Got it, I’ve updated your enquiry to <b>${esc(P().name)}</b>. What would you like to know?</p>`, { human: true });
-  await bot(`<p>We’re now looking at <b>${esc(P().name)}</b>. ${next ? '' : 'What would you like to know?'}</p>`);
+  if (S.handoff) return bot(`<p>Sure, let’s talk about <b>${esc(P().name)}</b>. What would you like to know?</p>`, { human: true });
+  await bot(`<p>${next ? `Switching to <b>${esc(P().name)}</b>.` : aboutLine()}</p>`);
   next ? next() : menuChips();
 }
 
 async function askPhone(lead, delay) {
   setAsk('phone'); const st = S;
-  await bot(`<p>${lead} ${/,$/.test(lead) ? 'what' : 'What'}’s your phone number? I’ll text a 4-digit code to verify it.</p><p class="note">By sharing it you agree to the privacy policy and to be contacted on email, SMS, WhatsApp or call about admissions.</p>`, { delay });
+  await bot(`<p>${lead}</p><p class="note">By continuing, you agree to our privacy policy and to hear from us about admissions by call, SMS, WhatsApp or email.</p>`, { delay });
   placeField(st, 'phone');
 }
 // Buttons that go with a step. Skipped if the chat was reset or moved on while the bot was typing.
 function stepChips(st, step) {
   if (S !== st || S.ask !== step) return;
-  if (step === 'program') programList(k => { setProgram(k, 'list'); finishIntro(`${P().name}, great choice.`); });
+  if (step === 'program') programList(k => { setProgram(k, 'list'); finishIntro(`You’re all set, ${esc(first())}. ${aboutLine()}`); });
   if (step === 'qual') { const w = chips(QUALS.map(q => [q, () => saveQual(q)])); w.classList.add('topics', 'plain'); w.querySelectorAll('.chip').forEach(b => b.insertAdjacentHTML('beforeend', I.dot)); scroll(); }
-  if (step === 'otp') chips([['Resend code', () => { crm('otp_resent', { phone: maskPhone(S.draft.phone) }); askOtp('Sent again. Enter the new code below.'); }, 'refresh'], ['Change number', () => askPhone('No problem.'), 'phone']]);
+  if (step === 'otp') chips([['Resend code', () => { crm('otp_resent', { phone: maskPhone(S.draft.phone) }); askOtp('Done. A new code is on its way.'); }, 'refresh'], ['Change number', () => askPhone('No problem. Which number should I use instead?'), 'phone']]);
 }
 async function askOtp(text) {
   setAsk('otp'); const st = S;
@@ -693,7 +694,7 @@ async function askOtp(text) {
 }
 async function finishIntro(text) {
   setAsk(null); const st = S;
-  await bot(`<p>${text} What would you like to know?</p>`);
+  await bot(`<p>${text}</p>`);
   if (S === st) menuChips();
 }
 // Checks the field first: a mistake shows under the field, a good answer becomes a chat bubble.
@@ -701,15 +702,15 @@ function answerIntro(v) {
   const step = S.ask;
   if (step === 'phone') {
     const d = v.replace(/\D/g, '').replace(/^(?:91|0)(?=\d{10}$)/, '');
-    if (!/^[6-9]\d{9}$/.test(d) || /[a-z]/i.test(v)) return fieldError('Enter a valid 10-digit Indian mobile number.');
+    if (!/^[6-9]\d{9}$/.test(d) || /[a-z]/i.test(v)) return fieldError('Check the number: it should be 10 digits and start with 6, 7, 8 or 9.');
     dockForm(); me('+91 ' + d);
     S.draft.phone = d; crm('otp_sent', { phone: maskPhone(d) });
-    return askOtp(`Thanks! I’ve sent a code to <b>+91&nbsp;${d}</b>. Enter it below.`);
+    return askOtp(`Thanks! I’ve texted a 4-digit code to <b>+91&nbsp;${d}</b>.`);
   }
   if (step === 'otp') {
-    if (!/^\d{4}$/.test(v)) return fieldError('Enter all 4 digits.');
+    if (!/^\d{4}$/.test(v)) return fieldError('The code has 4 digits.');
     if (v === '1111') {
-      crm('otp_failed'); $('#msg').value = ''; drawOtp(); fieldError('That code didn’t match. Please try again.');
+      crm('otp_failed'); $('#msg').value = ''; drawOtp(); fieldError('That code isn’t right. Check the SMS and try again.');
       const f = $('#composer'); f.classList.remove('bad'); void f.offsetWidth; return f.classList.add('bad');
     }
     dockForm(); me('••••');
@@ -719,13 +720,13 @@ function answerIntro(v) {
   }
   if (step === 'name') {
     const name = v.replace(/\s+/g, ' ');
-    if (!/^[\p{L}\p{M}][\p{L}\p{M} .'’-]{1,49}$/u.test(name)) return fieldError('Enter your full name, using letters only.');
+    if (!/^[\p{L}\p{M}][\p{L}\p{M} .'’-]{1,49}$/u.test(name)) return fieldError('Please use letters only, for example Asha Patil.');
     dockForm(); me(name);
     S.lead.name = name; crm('lead_updated', { lead_id: S.lead.id, name });
     return askEmail(`Nice to meet you, ${esc(first())}!`);
   }
   if (step === 'email') {
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return fieldError('Enter a valid email, for example name@example.com.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return fieldError('That email looks incomplete. It should look like name@example.com.');
     dockForm(); me(v);
     S.lead.email = v; crm('lead_updated', { lead_id: S.lead.id, email: v });
     return askQual(`Thanks, ${esc(first())}!`);
@@ -733,7 +734,7 @@ function answerIntro(v) {
 }
 async function askName() {
   setAsk('name'); const st = S;
-  await bot('<p>You’re verified. What’s your full name?</p>');
+  await bot('<p>Your number is confirmed. What’s your full name?</p>');
   placeField(st, 'name');
 }
 
@@ -742,10 +743,10 @@ async function topicFees() {
   track('fees');
   if (!P().fee) return noDetails();
   const f = P().fee;
-  await bot('<p>Here’s the full fee for ' + esc(P().name) + ':</p>');
+  await bot(`<p>${esc(P().name)} costs <b>${P().fee.total}</b> in total. You can pay by semester or by year:</p>`);
   card(`<div class="card-h"><span class="ic">${I.rupee}</span>Fee breakdown</div>
     <div class="card-b"><div class="kv"><span>Per semester</span><b>${f.sem}</b><span>Per year</span><b>${f.year}</b><span class="total">Total (${P().years} years)</span><b class="total">${f.total}</b></div>
-    <p class="note">As listed on the programme page. Charged separately: ${f.processing} admission processing fee (Indian students), ₹4,000 degree certificate or convocation fee, and ₹300 per subject for any backlog exam.</p>
+    <p class="note">Not included: ${f.processing} admission processing fee (Indian students), ₹4,000 for your degree certificate or convocation, and ₹300 per subject if you retake an exam.</p>
     <p style="margin-top:10px"><span class="pill">${I.check}No-cost EMI available</span></p></div>
     <div class="card-f"><button class="cta" data-lead="emi">${I.wa}Get my EMI plan on WhatsApp</button></div>`).querySelector('[data-lead]').onclick = e => { me('Get my EMI plan on WhatsApp'); sendAsset('emi_plan'); };
   chips([['Am I eligible?', topicElig, 'check'], ['What will I study?', topicSyllabus, 'book'], ['Talk to a counsellor', topicCounsellor, 'headset']]);
@@ -761,49 +762,49 @@ async function topicElig() {
   if (pg && known >= 0) { S.qual = '12th or diploma'; return decide(false, null); }
   if (known === 0 || known === 2) return q12(known ? 'Diploma' : '12th');
   if (P().elig.needsGrad) {
-    await bot(`<p>${esc(P().name)} is a master’s programme, so you need a bachelor’s degree. Where are you now?</p>`);
+    await bot(`<p>You need a bachelor’s degree for ${esc(P().name)}. Where are you in your studies?</p>`);
     return chips([['I’m a graduate', () => qGrad()], ['Final year of my degree', () => qFinal()], ['12th or diploma only', async () => { S.qual = '12th or diploma'; await decide(false, null); }]]);
   }
-  await bot('<p>Let’s check in 3 quick taps. What’s your highest qualification?</p>');
+  await bot('<p>Three quick questions and you’ll know. What’s your highest qualification?</p>');
   chips([['12th pass', () => q12('12th')], ['Diploma (3-year)', () => q12('Diploma')], ['Graduate', () => q12('Graduate')], ['Studying in 12th', () => q12('Studying in 12th')]]);
 }
 async function qFinal() {
   S.qual = 'Studying for a degree'; crm('eligibility_answer', { qualification: S.qual });
-  await bot('<p>You’ll need at least <b>40% in your bachelor’s degree</b>, so your final result matters. A counsellor can confirm whether you can apply before it’s out.</p>');
+  await bot('<p>You’ll need a bachelor’s degree with at least <b>40%</b>. If your final result isn’t out yet, a counsellor can tell you whether you can apply now.</p>');
   chips([['Ask a counsellor', topicCounsellor, 'headset'], ['Fees & EMI', topicFees, 'rupee'], ['Syllabus', topicSyllabus, 'book']]);
 }
 async function qGrad() {
   S.qual = 'Graduate'; crm('eligibility_answer', { qualification: S.qual });
   if (P().elig.maths) {
-    await bot('<p>Was your degree a BCA or in computer science, or did you study Maths in 12th or graduation?</p>');
+    await bot('<p>Do you have a BCA or computer science degree, or did you study Maths in 12th or in your degree?</p>');
     return chips([['Yes, one of these', () => gradMarks()], ['No', () => decide(false, null)]]);
   }
   return gradMarks();
 }
 async function gradMarks() {
-  await bot('<p>What was your percentage in graduation?</p>');
+  await bot('<p>What percentage did you get in your degree?</p>');
   chips([['Below 40%', 35], ['40–50%', 45], ['50–60%', 55], ['Above 60%', 70]].map(([t, v]) => [t, async () => {
     S.pct12 = t; crm('eligibility_answer', { percentage_band: t });
-    await bot('<p>And did you score at least 40% in 10th, and 40% in 12th (or 50% in a 3-year diploma)?</p>');
+    await bot('<p>Last question. Did you get at least 40% in 10th, and 40% in 12th or 50% in a 3-year diploma?</p>');
     chips([['Yes', () => decide(v >= 40, true)], ['No', () => decide(v >= 40, false)], ['Not sure', () => decide(v >= 40, null)]]);
   }]));
 }
 async function q12(qual) {
   S.qual = qual; crm('eligibility_answer', { qualification: qual });
   if (qual === 'Studying in 12th') {
-    await bot('<p>You can apply as soon as your 12th results are out. You’ll need at least <b>40% in 12th</b> and <b>40% in 10th</b>.</p><p>Want a reminder when admissions for the next session open?</p>');
+    await bot('<p>You can apply once your 12th result is out. You’ll need at least <b>40% in both 10th and 12th</b>.</p><p>Shall I remind you when the next session opens?</p>');
     chips([['Yes, remind me', () => sendAsset('result_reminder')], ['Fees & EMI', topicFees, 'rupee'], ['Syllabus', topicSyllabus, 'book']]);
     return;
   }
   const need = qual === 'Diploma' ? 50 : 40;
-  const label = qual === 'Diploma' ? 'diploma aggregate' : '12th';
-  await bot(`<p>What was your ${label} percentage?</p>`);
+  const label = qual === 'Diploma' ? 'your diploma' : '12th';
+  await bot(`<p>What percentage did you get in ${label}?</p>`);
   const bands = qual === 'Diploma' ? [['Below 50%', 45], ['50–60%', 55], ['60–75%', 68], ['Above 75%', 80]] : [['Below 40%', 35], ['40–50%', 45], ['50–60%', 55], ['Above 60%', 70]];
   chips(bands.map(([t, v]) => [t, () => q10(v, need, t)]).concat(qual === '12th' ? [['Result not out yet', () => q12('Studying in 12th')]] : []));
 }
 async function q10(v, need, bandLabel) {
   S.pct12 = bandLabel; crm('eligibility_answer', { percentage_band: bandLabel });
-  await bot('<p>And did you score at least 40% in 10th?</p>');
+  await bot('<p>Last question. Did you get at least 40% in 10th?</p>');
   chips([['Yes', () => decide(v >= need, true)], ['No', () => decide(v >= need, false)], ['Not sure', () => decide(v >= need, null)]]);
 }
 async function decide(ok12, ok10) {
@@ -815,20 +816,20 @@ async function decide(ok12, ok10) {
 async function eligResult() {
   const e = P().elig;
   if (S.eligible) {
-    await bot('<p>Good news!</p>');
+    await bot(`<p>Good news, ${esc(first())}! You can apply.</p>`);
     const c = card(`<div class="card-h"><span class="ic">${I.check}</span>You’re eligible for ${esc(P().name)}</div>
       <div class="card-b"><ul class="list">
         <li>${I.check}<span><b>${esc(S.qual)}</b> · ${esc(S.pct12 || '')} meets the ${e.needsGrad || (S.qual === 'Diploma' ? e.needsDiploma : e.needs12)}% minimum</span></li>
         <li>${I.check}<span>${S.pct10ok === null ? (e.needsGrad ? 'Keep your 10th and 12th marksheets handy: 40% is the minimum' : 'Keep your 10th marksheet handy: 40% is the minimum') : (e.needsGrad ? '10th and 12th marks meet the minimum' : '10th: 40% or more')}</span></li>
-        <li>${I.clock}<span>Admissions are open now for the current session</span></li></ul></div>
+        <li>${I.clock}<span>Admissions are open now</span></li></ul></div>
       <div class="card-f"><button class="cta" data-a="apply">${I.check}Reserve my seat</button><button class="cta ghost" data-a="docs">Documents needed</button></div>`);
     c.querySelector('[data-a=apply]').onclick = () => { me('Reserve my seat'); applyNow(); };
     c.querySelector('[data-a=docs]').onclick = () => { me('Documents needed'); topicDocs(); };
   } else {
-    await bot('<p>Thanks for checking. Based on what you shared, you don’t meet the standard minimum yet.</p>');
-    card(`<div class="card-h"><span class="ic">${I.alert}</span>Not eligible on standard criteria</div>
+    await bot(`<p>You don’t meet the minimum for ${esc(P().name)} just yet, but you may still have options.</p>`);
+    card(`<div class="card-h"><span class="ic">${I.alert}</span>What this programme needs</div>
       <div class="card-b"><p>${esc(P().name)} needs ${e.needsGrad ? '40% in a bachelor’s degree, 40% in 10th' : '40% in 10th'} and either 40% in 12th or 50% in a 3-year diploma.${e.maths ? ' It also needs a BCA or computer science degree, or Maths in 12th or graduation.' : ''}</p>
-      <p>A counsellor can check whether a re-appear result, an improvement exam or another programme works for you.</p></div>
+      <p>A counsellor can look at your marks and suggest a way forward, such as an improvement exam or a different programme.</p></div>
       <div class="card-f"><button class="cta" data-a="c">${I.headset}Ask a counsellor</button></div>`).querySelector('[data-a=c]').onclick = () => { me('Ask a counsellor'); topicCounsellor(); };
     if (e.needsGrad && S.qual !== 'Graduate') chips([['Look at bachelor’s programmes', changeProgram, 'book']]);
   }
@@ -837,7 +838,7 @@ async function eligResult() {
 async function topicSyllabus() {
   track('syllabus');
   if (!P().fee) return noDetails();
-  await bot('<p>Here’s what you study. ' + esc(P().about) + '</p>');
+  await bot(`<p>${esc(P().about)}</p><p>Tap a semester to see its subjects:</p>`);
   const c = card(`<div class="card-h"><span class="ic">${I.book}</span>${esc(P().name)} curriculum</div>
     <div class="card-b"><div class="sem-tabs">${Array.from({ length: P().years * 2 }, (_, k) => k + 1).map(n => `<button data-s="${n}" class="${n === 1 ? 'on' : ''}">Sem ${n}</button>`).join('')}</div><div class="sem-body"></div></div>
     <div class="card-f"><button class="cta" data-a="b">${I.doc}Get full syllabus PDF</button></div>`);
@@ -855,17 +856,17 @@ async function topicSyllabus() {
 async function faqMaths() {
   track('faq_no_maths');
   if (!P().fee) return noDetails();
-  if (P().elig.maths) await bot('<p>If you have a BCA or a computer science degree, no. With another bachelor’s degree, you need Maths in 12th or in graduation.</p>');
-  else if (P().short !== 'BCA') await bot('<p>The eligibility on the page is based on marks, not subjects, so Maths isn’t listed as a requirement. Your counsellor will confirm this for your board.</p>');
+  if (P().elig.maths) await bot('<p>Not if you have a BCA or computer science degree. With any other degree, you need to have studied Maths in 12th or in your degree.</p>');
+  else if (P().short !== 'BCA') await bot('<p>No, Maths isn’t listed as a requirement. Eligibility is based on your marks, not your subjects. A counsellor can confirm this for your board.</p>');
   else
-  await bot('<p>The eligibility on the page is based on marks (40% in 12th), not on subjects, so Maths in 12th isn’t listed as a requirement. The course is beginner-friendly and starts with C programming and computer fundamentals.</p><p>Your counsellor will confirm this for your board.</p>');
+  await bot('<p>No, Maths isn’t listed as a requirement. Eligibility is based on your marks, not your subjects, and the course starts from the basics of programming.</p><p>A counsellor can confirm this for your board.</p>');
   chips([['Am I eligible?', topicElig, 'check'], ['Talk to a counsellor', topicCounsellor, 'headset']]);
 }
 
 async function topicCerts() {
   track('certifications');
   if (!P().fee) return noDetails();
-  await bot('<p>On top of the degree, you get industry certifications at no extra cost:</p>');
+  await bot('<p>These come with your degree at no extra cost:</p>');
   card(`<div class="card-h"><span class="ic">${I.award}</span>Included certifications</div>
     <div class="card-b"><ul class="list">${P().pwc ? `
       <li>${I.check}<span><b>PwC Academy module</b> in Semester 1: data-driven decision-making, a live masterclass and an e-certificate</span></li>
@@ -878,21 +879,21 @@ async function topicCerts() {
 async function topicCareers() {
   track('careers');
   if (!P().fee) return noDetails();
-  await bot('<p>Typical roles ' + esc(P().short) + ' graduates move into, with indicative salary ranges:</p>');
+  await bot(`<p>Here are some roles ${esc(P().short)} graduates move into, and what they typically pay:</p>`);
   card(`<div class="card-h"><span class="ic">${I.brief}</span>Career outcomes</div>
     <div class="card-b"><div class="roles">${P().roles.map(([r, s]) => `<div class="role"><b>${esc(r)}</b>${s}</div>`).join('')}</div>
-    <p class="note">Indicative ranges as shown on the programme page${P().short === 'BCA' ? ' (source: AmbitionBox)' : ''}. Not guaranteed packages.</p></div>`);
+    <p class="note" style="margin-top:10px">Indicative ranges from the programme page${P().short === 'BCA' ? ' (source: AmbitionBox)' : ''}. Your salary will depend on your skills, experience and employer.</p></div>`);
   chips([['Can I study while working?', faqWorking], ['Syllabus', topicSyllabus, 'book'], ['Am I eligible?', topicElig, 'check']]);
 }
 async function faqWorking() {
   track('faq_working');
-  await bot('<p>Yes. Classes are live <b>and</b> recorded, so you can watch them later, and exams are online and proctored. Regular campus attendance isn’t needed.</p>');
+  await bot('<p>Yes, it’s designed for that. Classes are live and also recorded, so you can catch up after work. You don’t need to attend campus regularly.</p>');
   chips([['Fees & EMI', topicFees, 'rupee'], ['Am I eligible?', topicElig, 'check'], ['Talk to a counsellor', topicCounsellor, 'headset']]);
 }
 
 async function topicDocs() {
   track('documents');
-  await bot('<p>Keep these ready. Scans or phone photos work for the application:</p>');
+  await bot('<p>Keep these ready before you apply. Clear phone photos are fine:</p>');
   card(`<div class="card-h"><span class="ic">${I.doc}</span>Documents checklist</div>
     <div class="card-b"><ul class="list">
       <li>${I.dot}<span>10th and 12th marksheets (diploma marksheet if applicable)</span></li>${P().elig && P().elig.needsGrad ? `
@@ -905,54 +906,54 @@ async function topicDocs() {
 
 async function topicApprovals() {
   track('approvals');
-  await bot('<p>D Y Patil University is <b>UGC-entitled</b> for online degrees, <b>NAAC A++</b> accredited and <b>AICTE</b> approved, so the degree is valid for jobs, higher studies and government exams.</p>');
+  await bot('<p>Yes, it’s a recognised degree. D Y Patil University is <b>UGC-entitled</b> to offer online degrees, <b>NAAC A++</b> accredited and <b>AICTE</b> approved. You can use it for jobs, higher studies and government exams.</p>');
   menuChips(topicApprovals);
 }
 
 /* ---------------- Apply / lead capture ---------------- */
 async function applyNow() {
   track('apply');
-  await bot(`<p>Great. I’ve flagged your application to your counsellor. They’ll call you on <b>${maskPhone(S.lead.phone)}</b> ${online() ? 'within 10 minutes' : 'at 10 AM tomorrow'} to finish it.</p>`);
+  await bot(`<p>Great choice! A counsellor will call you on <b>${maskPhone(S.lead.phone)}</b> ${online() ? 'within 10 minutes' : 'at 10 AM tomorrow'} and help you complete your application.</p>`);
   crm('application_started', { lead_id: S.lead.id });
   chips([['Talk to a counsellor now', topicCounsellor, 'headset'], ['Documents needed', topicDocs, 'doc'], ['Fees & EMI', topicFees, 'rupee']]);
 }
 
 // The lead already exists by the time the chat starts, so requests are fulfilled directly.
 const REQUEST_COPY = {
-  emi_plan: 'Your EMI options are on their way to your WhatsApp.',
-  syllabus_pdf: 'The syllabus PDF is on its way to your WhatsApp.',
-  result_reminder: 'Reminder set. We’ll message you when the next session opens.',
+  emi_plan: 'I’m sending your EMI options on WhatsApp.',
+  syllabus_pdf: 'I’m sending the full syllabus on WhatsApp.',
+  result_reminder: 'Done. We’ll message you when the next session opens.',
 };
 async function sendAsset(intent) {
   track('request_' + intent);
   crm(intent === 'result_reminder' ? 'reminder_set' : 'asset_sent', { lead_id: S.lead.id, asset: intent, channel: 'whatsapp' });
-  await bot(`<p>${REQUEST_COPY[intent]} Anything else I can help with, ${esc(first())}?</p>`);
+  await bot(`<p>${REQUEST_COPY[intent]} What else would you like to know?</p>`);
   menuChips();
 }
 
 /* ---------------- Counsellor handoff ---------------- */
 async function topicCounsellor() {
   track('counsellor');
-  if (S.handoff) return bot('<p>Your counsellor is already in this chat. Type your question below.</p>', { human: true, delay: 300 });
+  if (S.handoff) return bot('<p>I’m right here. What would you like to ask?</p>', { human: true, delay: 300 });
   if (!online()) {
-    await bot('<p>Counsellors are available <b>9 AM – 8 PM</b>, and it’s outside those hours now. Pick a callback slot or continue on WhatsApp.</p>');
+    await bot('<p>Our counsellors are back at <b>9 AM</b>. When should we call you? You can also message us on WhatsApp.</p>');
     const slots = ['Tomorrow 10–11 AM', 'Tomorrow 1–2 PM', 'Tomorrow 6–7 PM'];
-    chips(slots.map(s => [s, async () => { crm('callback_booked', { lead_id: S.lead.id, slot: s }); await bot(`<p>Done. A counsellor will call <b>${maskPhone(S.lead.phone)}</b> <b>${s.toLowerCase()}</b>. They’ll already have this chat, so you won’t need to repeat yourself.</p>`); menuChips(topicCounsellor); }, 'clock'])
+    chips(slots.map(s => [s, async () => { crm('callback_booked', { lead_id: S.lead.id, slot: s }); await bot(`<p>Booked. A counsellor will call you on <b>${maskPhone(S.lead.phone)}</b> <b>${s.charAt(0).toLowerCase() + s.slice(1)}</b>. They’ll have this chat, so you won’t have to repeat anything.</p>`); menuChips(topicCounsellor); }, 'clock'])
       .concat([['Continue on WhatsApp', goWhatsApp, 'wa']]));
     return;
   }
   S.handoff = true;
   crm('handoff_requested', { lead_id: S.lead.id, context_shared: { program: S.program, highest_qualification: S.lead.qualification || S.qual, percentage_band: S.pct12, eligible: S.eligible, topics_viewed: S.intents } });
-  sys(I.headset + 'Connecting you to an admissions counsellor…');
+  sys(I.headset + 'Finding you a counsellor…');
   await wait(1200);
-  sys('Ananya K. (Admissions counsellor) joined · she can see this conversation');
+  sys('Ananya K., admissions counsellor, has joined and can see this chat');
   const ctx = [S.eligible ? 'you’re eligible' : null, S.intents.includes('fees') ? 'you’ve seen the fees' : null].filter(Boolean).join(' and ');
-  await bot(`<p>Hi ${esc(S.lead.name.split(' ')[0])}, I’m Ananya. I can see you’re interested in <b>${esc(P().name)}</b>${ctx ? ', ' + ctx : ''}.</p><p>${S.eligible ? 'Shall I help you finish the application now? It takes about 10 minutes.' : 'What would you like to know?'}</p>`, { human: true, delay: 1400 });
+  await bot(`<p>Hi ${esc(S.lead.name.split(' ')[0])}, I’m Ananya. I see you’re interested in <b>${esc(P().name)}</b>${ctx ? ', and ' + ctx : ''}.</p><p>${S.eligible ? 'Would you like to complete your application together now? It takes about 10 minutes.' : 'How can I help?'}</p>`, { human: true, delay: 1400 });
   $('#status').innerHTML = '<i></i>Ananya K. · Counsellor';
 }
 async function goWhatsApp() {
   crm('moved_to_whatsapp', { lead_id: S.lead && S.lead.id });
-  await bot('<p>Opening WhatsApp. The chat continues there with the same counsellor team, and your history comes along.</p>');
+  await bot('<p>Let’s continue on WhatsApp. The same team will help you there, and they’ll have this chat.</p>');
   card(`<div class="card-b" style="display:flex;gap:10px;align-items:center"><span style="flex:1;color:var(--ink-2)">wa.me link with a pre-filled message: “${esc(P().short)}, ref ${S.lead ? S.lead.id : 'new'}”</span><button class="cta wa">${I.wa}Open</button></div>`);
 }
 
@@ -977,7 +978,7 @@ $('#composer').onsubmit = async e => {
   // Nothing but the requested field is accepted until the details are in.
   if (S.ask) { clearTimeout(otpTimer); if ($('.field')) answerIntro(v); return; }
   $('#msg').value = ''; me(v);
-  if (S.handoff) { crm('message_to_counsellor', { text: v }); return bot('<p>Sure, let me check that for you.</p>', { human: true, delay: 1600 }); }
+  if (S.handoff) { crm('message_to_counsellor', { text: v }); return bot('<p>Let me check that for you.</p>', { human: true, delay: 1600 }); }
   const hit = RULES.find(([re]) => re.test(v)), k = detectProgram(v);
   if (/(change|switch|other|another|different|all|list|which)\b.*(program|course|degree)/i.test(v) && !k) return changeProgram();
   if (k && k !== S.program) return switchProgram(k, 'typed', hit && hit[1]);
@@ -987,7 +988,7 @@ $('#composer').onsubmit = async e => {
 };
 async function unanswered(v) {
   S.unanswered.push(v); crm('unanswered_question', { text: v });
-  await bot('<p>I don’t have a verified answer for that, and I’d rather not guess. A counsellor can answer it.</p>');
+  await bot('<p>I’m not sure about that one, and I don’t want to guess. A counsellor can give you the right answer.</p>');
   chips([['Ask a counsellor', topicCounsellor, 'headset'], ['Show me the main topics', () => menuChips()]]);
 }
 
@@ -1002,7 +1003,8 @@ let helloTimer;
 function hideHello() { clearTimeout(helloTimer); $('#hello').hidden = true; }
 function scheduleHello() {
   hideHello();
-  $('#helloText').textContent = `Ask me about ${P().name} fees, eligibility or admission.`;
+  $('#helloTitle').textContent = `Questions about ${P().name}?`;
+  $('#helloText').textContent = 'I can help with fees, eligibility and admission.';
   helloTimer = setTimeout(() => { $('#hello').hidden = false; crm('greeting_shown'); }, 1500);
 }
 $('#helloOpen').onclick = () => openChat('greeting_click');
