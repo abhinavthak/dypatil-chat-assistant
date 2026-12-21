@@ -539,10 +539,10 @@ const first = () => S.lead.name.split(' ')[0];
 /* ---------------- Progressive intro: one question at a time in the chat ---------------- */
 const ASK = {
   name: { n: 1, ph: 'Type your name', mode: 'text', ac: 'name' },
-  program: { n: 2, ph: 'Or type a programme', mode: 'text', ac: 'off' },
-  phone: { n: 3, ph: 'Mobile number', mode: 'tel', ac: 'tel-national' },
-  otp: { n: 4, ph: '4-digit code', mode: 'numeric', ac: 'one-time-code' },
-  email: { n: 5, ph: 'name@example.com', mode: 'email', ac: 'email' },
+  program: { n: 5, ph: 'Or type a programme', mode: 'text', ac: 'off' },
+  phone: { n: 2, ph: 'Mobile number', mode: 'tel', ac: 'tel-national' },
+  otp: { n: 3, ph: '4-digit code', mode: 'numeric', ac: 'one-time-code' },
+  email: { n: 4, ph: 'name@example.com', mode: 'email', ac: 'email' },
 };
 const QUESTION = /\?|^(what|how|when|why|where|which|can|is|are|do|does|tell)\b|\b(fees?|emi|cost|eligib\w*|syllabus|admissions?|salary|placements?|documents?|counsell?or|certificat\w*|ugc|naac)\b/i;
 let otpTimer;
@@ -601,9 +601,11 @@ function programList(onPick, unsure) {
   });
   scroll();
 }
+// Last intro question. Skipped if the visitor already named a programme while asking something.
 async function askProgram(lead) {
+  if (S.picked) return finishIntro(lead);
   setAsk('program'); const st = S;
-  await bot(`<p>${lead} Which programme are you interested in?</p>`);
+  await bot(`<p>${lead} Last one: which programme are you interested in?</p>`);
   stepChips(st, 'program');
 }
 async function changeProgram() {
@@ -625,9 +627,9 @@ async function askPhone(lead) {
 // Buttons that go with a step. Skipped if the chat was reset or moved on while the bot was typing.
 function stepChips(st, step) {
   if (S !== st || S.ask !== step) return;
-  if (step === 'program') programList(k => { setProgram(k, 'list'); askPhone(`${P().name}, great choice.`); }, () => { crm('program_undecided'); askPhone(`No problem. I’ll start with ${P().name}, and you can switch any time.`); });
+  if (step === 'program') programList(k => { setProgram(k, 'list'); finishIntro(`${P().name}, great choice.`); }, () => { crm('program_undecided'); finishIntro(`No problem. I’ll start with ${P().name}, and you can switch any time.`); });
   if (step === 'otp') chips([['Resend code', () => { crm('otp_resent', { phone: maskPhone(S.draft.phone) }); askOtp('Sent again. Enter the new code below.'); }, 'refresh'], ['Change number', () => askPhone('No problem.'), 'phone']]);
-  if (step === 'email') chips([['Skip', () => { crm('email_skipped', { lead_id: S.lead.id }); finishIntro('No problem.'); }]]);
+  if (step === 'email') chips([['Skip', () => { crm('email_skipped', { lead_id: S.lead.id }); askProgram('No problem.'); }]]);
 }
 async function askOtp(text) {
   setAsk('otp'); $('#msg').focus(); const st = S;
@@ -643,12 +645,15 @@ async function finishIntro(text) {
 }
 async function answerIntro(v) {
   const step = S.ask;
-  const named = step === 'otp' || step === 'email' ? null : detectProgram(v);
+  const named = step === 'otp' ? null : detectProgram(v);
   if (named && (step === 'program' || QUESTION.test(v))) setProgram(named, 'typed');
   if (step === 'program' && named) {
-    const hit = QUESTION.test(v) && RULES.find(([re]) => re.test(v));
-    if (hit) { S.after = hit[1]; crm('question_during_intro', { text: v, step }); }
-    return askPhone(hit ? `${P().name}, noted. I’ll answer that as soon as we’re set up.` : `${P().name}, great choice.`);
+    if (QUESTION.test(v)) {
+      const hit = RULES.find(([re]) => re.test(v));
+      S.after = hit ? hit[1] : () => unanswered(v);
+      crm('question_during_intro', { text: v, step });
+    }
+    return finishIntro(`${P().name}, great choice.`);
   }
   if (step === 'program' && !QUESTION.test(v)) {
     const st = S;
@@ -667,13 +672,12 @@ async function answerIntro(v) {
     const name = v.replace(/^(hi|hello|hey)[,!. ]+/i, '').replace(/^(my name is|i am|i['’]?m|this is)\s+/i, '').replace(/[.!]+$/, '').trim();
     if (!/^[\p{L}\p{M}][\p{L}\p{M} .'’-]{1,49}$/u.test(name) || /^(hi|hello|hey|yes|no|ok|okay)$/i.test(name)) return bot('<p>Sorry, I didn’t catch that. What name should I use?</p>');
     S.draft.name = name; crm('intro_answer', { name });
-    const hi = `Nice to meet you, ${esc(name.split(' ')[0])}!`;
-    return S.picked ? askPhone(hi) : askProgram(hi);
+    return askPhone(`Nice to meet you, ${esc(name.split(' ')[0])}!`);
   }
   if (step === 'phone') {
     const d = v.replace(/\D/g, '').replace(/^(?:91|0)(?=\d{10}$)/, '');
     if (!/^[6-9]\d{9}$/.test(d)) return bot('<p>That doesn’t look like a valid Indian mobile number. Please send all 10 digits, for example 98765 43210.</p>');
-    S.draft.phone = d; crm('otp_sent', { name: S.draft.name, program_name: P().name, phone: maskPhone(d) });
+    S.draft.phone = d; crm('otp_sent', { name: S.draft.name, phone: maskPhone(d) });
     return askOtp(`Thanks! I’ve sent a code to <b>+91&nbsp;${d}</b>. Enter it below.`);
   }
   if (step === 'otp') {
@@ -683,7 +687,7 @@ async function answerIntro(v) {
     S.lead = { id: 'L-' + Math.floor(100000 + Math.random() * 900000), name: S.draft.name, phone: S.draft.phone };
     crm('lead_created', { lead_id: S.lead.id, name: S.lead.name, phone: maskPhone(S.lead.phone), verified: true });
     setAsk('email'); const st = S;
-    await bot('<p>You’re verified. Last one: where should I email the programme details?</p>');
+    await bot('<p>You’re verified. Where should I email the programme details?</p>');
     return stepChips(st, 'email');
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) {
@@ -692,7 +696,7 @@ async function answerIntro(v) {
     return stepChips(st, 'email');
   }
   S.lead.email = v; crm('lead_updated', { lead_id: S.lead.id, email: v });
-  return finishIntro(`Thanks, ${esc(first())}! You’re all set.`);
+  return askProgram(`Thanks, ${esc(first())}!`);
 }
 
 /* ---------------- Topics ---------------- */
