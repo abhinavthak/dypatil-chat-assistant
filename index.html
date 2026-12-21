@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <meta name="robots" content="noindex, nofollow">
 <title>DY Patil Online BCA: admissions assistant prototype</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -130,8 +130,6 @@
   .kv .total { border-top: 1px dashed var(--line); padding-top: 8px; }
   .note { font-size: 11.5px; color: var(--ink-3); margin-top: 8px; }
   .bubble ul.ans { margin: 2px 0 6px; padding-left: 18px; } .bubble ul.ans li { margin: 2px 0; }
-  .srcs { font-size: 11.5px; color: var(--ink-3); margin-top: 8px !important; }
-  .srcs a { color: var(--brand); text-decoration: underline; text-underline-offset: 2px; }
   .pill { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; padding: 3px 9px; border-radius: 99px; background: var(--ok-tint); color: var(--ok); }
   .pill svg { width: 13px; height: 13px; }
   .pill.warn { background: var(--warn-tint); color: var(--warn); }
@@ -239,7 +237,12 @@
   .lockbar { display: none; height: 50px; border-radius: 25px; background: #f5f2f3; color: var(--ink-2); font-size: 14px; align-items: center; justify-content: center; gap: 8px; cursor: not-allowed; }
   .lockbar svg { width: 17px; height: 17px; flex: none; }
   .panel.intro .lockbar { display: flex; }
+  /* Keyboard open on a phone: keep the room for the question */
+  .panel.kbd .foot, .panel.kbd .lockbar, .panel.kbd .welcome { display: none; }
+  .panel.kbd.intro #bar { padding: 0; border: 0; }
   .panel.intro > .composer form { display: none; }
+  /* Out of sight but still focused, so the keyboard doesn't close and reopen between questions */
+  .panel.kbd.intro > .composer form { display: flex; position: absolute; bottom: 0; opacity: 0; pointer-events: none; }
   .stream .field { background: #fff; border: 0; border-radius: 18px; padding: 14px; box-shadow: 0 1px 3px rgba(40,10,18,.08); animation: pop .25s ease; }
   .field label { display: block; font-size: 13px; font-weight: 600; color: var(--ink); margin-bottom: 8px; }
   .field form { border-color: #cbbcc0; background: #fff; }
@@ -474,7 +477,22 @@ function crm(event, data = {}) {
 
 /* ---------------- Rendering helpers ---------------- */
 const wait = ms => new Promise(r => setTimeout(r, ms));
-function scroll() { requestAnimationFrame(() => stream.scrollTop = stream.scrollHeight); }
+// The second pass catches cards that are still animating in and the keyboard sliding up.
+let scrollTimer;
+const toEnd = () => { stream.scrollTop = stream.scrollHeight; };
+function scroll() { requestAnimationFrame(toEnd); clearTimeout(scrollTimer); scrollTimer = setTimeout(toEnd, 320); }
+// On phones the keyboard slides over the page instead of shrinking it, which would hide the question being
+// asked. So the chat takes only the space above the keyboard, and stays on the newest question.
+const fullHeight = { w: 0, h: 0 };
+function fitKeyboard() {
+  const vv = window.visualViewport, panel = $('#panel'); if (!vv) return;
+  if (fullHeight.w !== window.innerWidth) { fullHeight.w = window.innerWidth; fullHeight.h = 0; }
+  fullHeight.h = Math.max(fullHeight.h, window.innerHeight);
+  const open = window.innerWidth <= 520 && !panel.hidden && vv.scale < 1.05 && fullHeight.h - vv.height > 140;
+  panel.classList.toggle('kbd', open);
+  panel.style.height = open ? vv.height + 'px' : ''; panel.style.top = open ? vv.offsetTop + 'px' : ''; panel.style.bottom = open ? 'auto' : '';
+  if (!panel.hidden) scroll();
+}
 function el(html) { const t = document.createElement('div'); t.innerHTML = html.trim(); const n = t.firstElementChild; hydrateIcons(n); return n; }
 function add(node) { stream.appendChild(node); hydrateIcons(node); scroll(); return node; }
 function freezeChips() { stream.querySelectorAll('.chips:not(.used)').forEach(c => c.classList.add('used')); }
@@ -553,21 +571,29 @@ function drawOtp() {
 }
 // Digits only; submits itself once the fourth digit is in.
 $('#msg').addEventListener('input', e => {
-  if (S.ask) fieldError('');
+  if (S.ask) { fieldError(''); scroll(); }
   if (S.ask !== 'otp') return;
   e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);
   $('#composer').classList.remove('bad'); drawOtp(); clearTimeout(otpTimer);
   if (e.target.value.length === 4) otpTimer = setTimeout(() => $('#composer').requestSubmit(), 250);
 });
+$('#msg').addEventListener('focus', () => scroll());
+if (window.visualViewport) { fitKeyboard(); ['resize', 'scroll'].forEach(e => window.visualViewport.addEventListener(e, fitKeyboard)); }
+// Where the browser can, move the form without losing focus, so the keyboard stays open between questions.
+function moveForm(parent, before) {
+  const f = $('#composer');
+  if (parent.moveBefore && f.isConnected && parent.isConnected) try { return parent.moveBefore(f, before); } catch {}
+  parent.insertBefore(f, before);
+}
 // The one input form moves between the message bar and a field card in the chat.
 function dockForm() {
   const f = $('#composer'), c = f.closest('.field');
-  $('#bar').insertBefore(f, $('#bar .foot')); if (c) c.remove();
+  moveForm($('#bar'), $('#bar .foot')); if (c) c.remove();
 }
 function placeField(st, step) {
   if (S !== st || S.ask !== step || ASK[step].list) return;
   const c = el(`<div class="composer field"><label for="msg">${ASK[step].label}</label><p class="err" role="alert"></p></div>`);
-  c.insertBefore($('#composer'), c.lastElementChild); add(c);
+  add(c); moveForm(c, c.lastElementChild); scroll();
   $('#msg').focus({ preventScroll: true });
 }
 function fieldError(t) {
@@ -578,6 +604,7 @@ function fieldError(t) {
 function setAsk(step) {
   dockForm(); S.ask = step; clearTimeout(otpTimer);
   const a = ASK[step], i = $('#msg'), f = $('#composer');
+  if (a && a.list) i.blur(); // nothing to type: let the keyboard go
   $('#panel').classList.toggle('intro', !!step);
   f.classList.toggle('phone-step', step === 'phone'); f.classList.toggle('otp-step', step === 'otp'); f.classList.remove('bad');
   i.value = ''; i.disabled = !!(a && a.list); i.removeAttribute('aria-invalid'); drawOtp();
@@ -1017,11 +1044,6 @@ function answerHtml(text) {
   flush();
   return out.join('');
 }
-function sourcesHtml(sources) {
-  const ok = (sources || []).filter(s => /^https:\/\/www\.dypatiledu\.com(\/|$)/.test(s.url));
-  if (!ok.length) return '';
-  return `<p class="srcs">From ${ok.map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>`).join(' · ')}</p>`;
-}
 async function askModel(v, k, hit) {
   const st = S;
   if (k && k !== S.program) setProgram(k, 'typed');
@@ -1046,7 +1068,7 @@ async function askModel(v, k, hit) {
     row.remove(); crm('answer_not_on_site', { question: v });
     return hit && TOPIC_CHIP.has(hit[1]) ? hit[1]() : unanswered(v);
   }
-  row.querySelector('.bubble').innerHTML = answerHtml(res.answer) + sourcesHtml(res.sources);
+  row.querySelector('.bubble').innerHTML = answerHtml(res.answer);
   hydrateIcons(row); scroll();
   S.chat.push({ role: 'user', text: v }, { role: 'assistant', text: res.answer });
   crm('question_answered', { question: v, sources: (res.sources || []).map(s => s.url) });
