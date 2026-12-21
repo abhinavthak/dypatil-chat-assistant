@@ -927,7 +927,7 @@ const SPECS = {
 };
 async function faqSpecs() {
   const list = SPECS[S.program];
-  if (!list) return unanswered(`Specialisations in ${P().name}`);
+  if (!list) return askModel(`Which specialisations are there in ${P().name}?`);
   track('faq_specialisations');
   await bot(`<p><b>${esc(P().name)}</b> has ${list.length} specialisations:</p><ul class="ans">${list.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`);
   menuChips(faqSpecs);
