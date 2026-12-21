@@ -143,6 +143,8 @@ export default {
       if (!answer || !sources.length) return json({ answered: false, reason: 'no_source' }, 200, c.headers);
       // "The passages don't mention it" is not an answer.
       if (/passages?\b|\b(?:not|no|isn.t|aren.t|doesn.t|don.t)\b[^.\n]{0,50}\b(?:mention|specified|listed|information)/i.test(answer)) return json({ answered: false, reason: 'not_in_site' }, 200, c.headers);
+      // The site leaves attendance to the university's policies, but the model tends to say it's optional.
+      if (/attend/i.test(answer) && /\b(?:not|no|isn.t|aren.t|without)\b[^.\n]{0,30}\b(?:mandatory|compulsory|required|requirement|necessary)|optional/i.test(answer)) return json({ answered: false, reason: 'attendance_policy' }, 200, c.headers);
       if (!figuresHold(answer, passages)) return json({ answered: false, reason: 'unverified_figure' }, 200, c.headers);
       return json({ answered: true, answer, sources: sources.slice(0, 3) }, 200, c.headers);
     } catch (e) {

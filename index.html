@@ -914,6 +914,11 @@ async function faqExams() {
   await bot('<p>Exams are <b>online and proctored</b>, so you can take them from home. You’ll need a stable internet connection, an approved device, a quiet room and a valid ID.</p><p>They’re held at the end of each semester. The exam carries 70 marks and your assignments carry 30.</p>');
   menuChips(faqExams);
 }
+async function faqClasses() {
+  track('faq_classes');
+  await bot('<p>Yes, you get <b>live online classes</b>, and recordings to watch later if you miss one.</p><p>Attendance rules follow the university’s academic policies, so check them with a counsellor.</p>');
+  chips([['Talk to a counsellor', topicCounsellor, 'phone'], ['Syllabus', topicSyllabus, 'book']]);
+}
 // From each programme's page. Programmes that aren't here have no clear list on the site.
 const SPECS = {
   MBA: ['Sales and Marketing', 'Human Resource Management', 'Hospital and Healthcare Management', 'Finance', 'International Business', 'Retail Management', 'Logistics & Supply Chain Management', 'Entrepreneurship Management', 'Event Management', 'Digital Marketing', 'Data Science & Business Analytics'],
@@ -1003,6 +1008,7 @@ $('#composer').onsubmit = async e => {
     // Eligibility, total fees and approvals use the built-in answers, checked against the site. A model may leave a rule or a charge out.
     const rule = /refund|cancel|scholar|discount/i.test(v) ? null
       : /exam/i.test(v) && /online|offline|cent(re|er)|where|home|proctor|conduct|how|kaise|kahan/i.test(v) && !/fee|cost|fail|back ?log|date|when/i.test(v) ? faqExams
+      : /attendance|\blive\b.*\b(class|session|lecture)|\brecord(ed|ings?)\b|(class|lecture)s?\b.*\b(compulsory|mandatory)/i.test(v) ? faqClasses
       : /speciali[sz]ation/i.test(v) && /which|what|how many|list|kya|kaun|are there|available|offer|^\W*speciali[sz]ations?\W*$/i.test(v) && !/change|switch|choose|best|salary|job/i.test(v) ? faqSpecs : /math/i.test(v) ? faqMaths : /eligib|percent|%|\bmarks\b|qualif|can i (apply|join)/i.test(v) ? topicElig
       : /\b(ugc|naac|aicte|valid|recogni[sz]ed|approved|fake)\b/i.test(v) ? topicApprovals
       : /\b(fees?|costs?|price|kitn[ai])\b/i.test(v) && !/card|upi|net ?banking|late|exam|loan|international|nri|foreign|includ|certificate|convocation|how (can|do) i pay|when/i.test(v) ? topicFees : null;
