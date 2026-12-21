@@ -46,7 +46,19 @@
 
   /* ---------- The real programme page, behind the chat ---------- */
   .site { flex: 1; width: 100%; min-height: 0; border: 0; background: #fff; }
-  @media (max-width: 860px) { .demo-bar { padding: 6px 12px; gap: 6px 12px; } .demo-bar .hint { display: none; } }
+  @media (max-width: 1240px) { .demo-bar .tip { display: none; } }
+  @media (max-width: 860px) { .demo-bar { padding: 5px 12px; gap: 10px; flex-wrap: nowrap; white-space: nowrap; } .demo-bar .hint { display: none; } }
+
+  /* ---------- Mobile view: the same demo inside a phone ---------- */
+  .views { display: inline-flex; padding: 2px; border: 1px solid #44444d; border-radius: 8px; background: #2c2c33; }
+  .demo-bar .views button { border: 0; background: none; color: #c9c9d1; padding: 3px 12px; border-radius: 6px; }
+  .demo-bar .views button[aria-pressed=true] { background: #fff; color: #1f1f23; font-weight: 600; }
+  .stage { display: none; flex: 1; min-height: 0; align-items: center; justify-content: center; background: #e9e9ee; overflow: hidden; }
+  .phone { flex: none; width: 414px; height: 868px; padding: 12px; border-radius: 56px; background: #16161a; box-shadow: 0 24px 60px rgba(20,20,30,.28), inset 0 0 0 2px #3b3b44; }
+  .phone iframe { display: block; width: 390px; height: 844px; border: 0; border-radius: 44px; background: #fff; }
+  body.mobile .stage { display: flex; }
+  body.mobile > :is(.site, .launcher, .hello, .panel) { display: none !important; }
+  body.inner .demo-bar { display: none; }
 
   /* ---------- Launcher ---------- */
   .launcher { position: fixed; right: 22px; bottom: 22px; z-index: 50; width: 84px; height: 84px; border: 0; padding: 0; background: none; border-radius: 50%;
@@ -274,7 +286,8 @@
 <!-- Demo controls: not part of the product -->
 <div class="demo-bar" role="region" aria-label="Prototype controls">
   <b>PROTOTYPE</b><span class="hint" style="opacity:.7">Not the official site</span>
-  <label>Page
+  <span class="views hint" role="group" aria-label="View"><button id="vDesk" aria-pressed="true">Desktop</button><button id="vMob" aria-pressed="false">Mobile</button></span>
+  <label><span class="hint">Page</span>
     <select id="pageSel">
       <option value="BCA">Online BCA</option>
       <option value="BBA">Online BBA</option>
@@ -284,10 +297,10 @@
       <option value="BBAP">Online BBA Plus</option>
     </select>
   </label>
-  <label><input type="checkbox" id="knownT"><span class="toggle"></span>Returning visitor</label>
+  <label class="hint"><input type="checkbox" id="knownT"><span class="toggle"></span>Returning visitor</label>
   <span class="spacer"></span>
-  <span class="hint" style="opacity:.7">Test OTP: any 4 digits · 1111 = wrong code</span>
-  <span class="hint" style="opacity:.7" id="engine"></span>
+  <span class="hint tip" style="opacity:.7">Test OTP: any 4 digits · 1111 = wrong code</span>
+  <span class="hint tip" style="opacity:.7" id="engine"></span>
   <button id="crmBtn" class="hint">CRM events</button>
   <button id="resetBtn">Reset</button>
 </div>
@@ -295,6 +308,8 @@
 <!-- The live programme page from dypatiledu.com. The sandbox keeps its scripts and forms off, so a demo
      can't send a lead to the admissions team, count as a visit in analytics, or open the site's own chat. -->
 <iframe class="site" id="site" title="D Y Patil University Online programme page" sandbox="allow-same-origin" referrerpolicy="no-referrer"></iframe>
+
+<div class="stage" id="stage"><div class="phone" id="phone"><iframe id="phoneFrame" title="Mobile view of the demo"></iframe></div></div>
 
 <!-- Assistant -->
 <button class="launcher" id="launcher" aria-label="Open admissions chat"><span class="face" data-icon="avatarLauncher"></span><span class="dot"></span></button>
@@ -445,8 +460,11 @@ S = freshState();
 const P = () => PROGRAMS[S.program];
 
 /* ---------------- CRM event log ---------------- */
+// Inside the phone, the controls and the CRM panel belong to the page around it.
+const INNER = (() => { try { return window !== window.parent && !!window.parent.document.getElementById('phoneFrame'); } catch { return false; } })();
+const crmBox = () => (INNER ? window.parent.document : document).querySelector('#crmEv');
 function crm(event, data = {}) {
-  const box = $('#crmEv');
+  const box = crmBox();
   if (box.firstElementChild && box.firstElementChild.style.color) box.innerHTML = '';
   const payload = { event, program: S.program, page: PROGRAMS[$('#pageSel').value].path, trigger: S.trigger, ...data };
   const d = document.createElement('div');
@@ -1076,17 +1094,39 @@ function applyPage() {
   document.title = 'DY Patil ' + p.name + ': admissions assistant prototype';
 }
 function reset() {
-  dockForm(); stream.innerHTML = ''; $('#crmEv').innerHTML = '<div style="color:#888">No events yet. Open the chat to start.</div>';
+  dockForm(); stream.innerHTML = ''; crmBox().innerHTML = '<div style="color:#888">No events yet. Open the chat to start.</div>';
   S = freshState(); setAsk(null); $('#panel').classList.remove('big');
   if ($('#knownT').checked) { S.lead = { id: 'L-482913', name: 'Riya Sharma', phone: '9876502168', qualification: P().elig.needsGrad ? QUALS[3] : QUALS[0] }; S.qual = P().elig.needsGrad ? 'Graduate' : '12th'; S.pct12 = 'Above 60%'; S.eligible = true; }
   $('#panel').hidden = true; $('#launcher').hidden = false; showStatus();
   applyPage(); window.scrollTo(0, 0); scheduleHello();
   $('#engine').textContent = ANSWER_API ? '· Typed questions: open source model' : '· Typed questions: built-in topics';
 }
-$('#resetBtn').onclick = reset;
-$('#pageSel').onchange = reset;
-$('#knownT').onchange = reset;
+/* ---------------- Desktop / mobile view ---------------- */
+const isMobileView = () => document.body.classList.contains('mobile');
+function syncPhone() {
+  const w = $('#phoneFrame').contentWindow, d = w.document;
+  if (!w.reset) return;
+  d.getElementById('pageSel').value = $('#pageSel').value; d.getElementById('knownT').checked = $('#knownT').checked; w.reset();
+}
+function fitPhone() { $('#phone').style.zoom = Math.min(1, ($('#stage').clientHeight - 28) / 868); }
+function setView(mobile) {
+  document.body.classList.toggle('mobile', mobile);
+  $('#vMob').setAttribute('aria-pressed', mobile); $('#vDesk').setAttribute('aria-pressed', !mobile);
+  if (!mobile) return reset();
+  fitPhone();
+  if ($('#phoneFrame').getAttribute('src')) syncPhone();
+  else { $('#phoneFrame').onload = syncPhone; $('#phoneFrame').src = location.pathname; }
+}
+const refresh = () => isMobileView() ? syncPhone() : reset();
+$('#vDesk').onclick = () => setView(false); $('#vMob').onclick = () => setView(true);
+window.addEventListener('resize', () => { if (isMobileView()) window.innerWidth <= 860 ? setView(false) : fitPhone(); });
+$('#resetBtn').onclick = refresh;
+$('#pageSel').onchange = refresh;
+$('#knownT').onchange = refresh;
+if (INNER) document.body.classList.add('inner');
 reset();
+// Open straight in mobile view with ?view=mobile
+if (!INNER && window.innerWidth > 860 && new URLSearchParams(location.search).get('view') === 'mobile') setView(true);
 </script>
 </body>
 </html>
