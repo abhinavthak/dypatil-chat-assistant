@@ -116,9 +116,7 @@
   .row .mini { width: 26px; height: 26px; border-radius: 50%; background: var(--brand-tint); color: var(--brand); display: grid; place-items: center; flex: none; font-size: 10.5px; font-weight: 700; }
   .row .mini { overflow: hidden; }
   .row .mini svg { width: 26px; height: 26px; }
-  .row .mini.human { background: #e8eefc; color: #2b4fb8; }
   .bubble { max-width: 82%; background: #fff; border: 1px solid var(--line); border-radius: 16px 16px 16px 4px; padding: 10px 13px; font-size: 13.8px; line-height: 1.55; }
-  .bubble.human { border-color: #cfdaf7; }
   .me .bubble { background: var(--brand); color: #fff; border-color: var(--brand); border-radius: 16px 16px 4px 16px; }
   .bubble p { margin: 0 0 6px; } .bubble p:last-child { margin: 0; }
   .who-line { font-size: 11px; color: var(--ink-3); margin: 4px 0 -4px 34px; }
@@ -202,11 +200,9 @@
   .by { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--ink-3); margin: 10px 0 -3px; }
   .by .mini { width: 22px; height: 22px; border-radius: 50%; overflow: hidden; background: #fff; display: grid; place-items: center; font-size: 9px; font-weight: 700; }
   .by .mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .by .mini.human { background: #e8eefc; color: #2b4fb8; }
   .by b { color: var(--ink); font-weight: 600; }
   .bubble { max-width: 88%; border: 0; border-radius: 6px 18px 18px 18px; padding: 11px 15px; font-size: 14px; box-shadow: 0 1px 2px rgba(40,10,18,.06); }
   .me .bubble { border-radius: 18px 18px 6px 18px; box-shadow: none; max-width: 80%; overflow-wrap: anywhere; }
-  .bubble.human { background: #eef3ff; }
   .card { max-width: 100%; margin-left: 0; border: 0; border-radius: 18px; box-shadow: 0 1px 3px rgba(40,10,18,.08); }
   .card-h { border-bottom: 0; padding: 14px 16px 2px; font-size: 14.5px; }
   .card-b { padding: 12px 16px; } .card-f { padding: 4px 16px 16px; }
@@ -269,6 +265,9 @@
   @keyframes shake { 25% { transform: translateX(-6px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
   button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
   .p-head button:focus-visible { outline-color: #fff; }
+  .p-head .t { min-width: 0; }
+  .p-head .t b { white-space: nowrap; }
+  @media (max-width: 350px) { .p-head .t b { font-size: 14px; letter-spacing: -.01em; } .p-head { gap: 8px; } }
   @media (max-width: 520px) { .panel { width: 100vw; height: 100dvh; border-radius: 0; } .composer input { font-size: 16px; } }
   @media (max-height: 640px) { .welcome { min-height: 0; } .welcome > span { width: 100px; height: 104px; } }
   .panel.big { width: min(720px, calc(100vw - 44px)); height: calc(100vh - 90px); }
@@ -301,7 +300,6 @@
       <option value="BBAP">Online BBA Plus</option>
     </select>
   </label>
-  <label><input type="checkbox" id="onlineT" checked><span class="toggle"></span>Counsellors online</label>
   <label><input type="checkbox" id="knownT"><span class="toggle"></span>Returning visitor</label>
   <span class="spacer"></span>
   <span style="opacity:.7">Test OTP: any 4 digits · 1111 = wrong code</span>
@@ -359,7 +357,6 @@
   <div class="menu" id="menu" hidden>
     <button data-act="restart"><span data-icon="refresh"></span>Start over</button>
     <button data-act="program"><span data-icon="book"></span>Change programme</button>
-    <button data-act="counsellor"><span data-icon="headset"></span>Talk to a counsellor</button>
     <button data-act="whatsapp"><span data-icon="wa"></span>Continue on WhatsApp</button>
   </div>
   <div class="progress" id="progress" role="progressbar" aria-label="Getting started" aria-valuemin="1" aria-valuemax="6"><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -367,7 +364,7 @@
   <div class="composer" id="bar">
     <div class="lockbar" id="lockbar"><span data-icon="lock" style="display:grid"></span>Answer above to start chatting</div>
     <form id="composer" novalidate><span class="cc" aria-hidden="true">+91</span><span class="otp-boxes" id="otpBoxes" aria-hidden="true"><i></i><i></i><i></i><i></i></span><input id="msg" placeholder="Ask a question…" autocomplete="off" aria-label="Message"><button class="send" aria-label="Send"><span data-icon="send"></span></button></form>
-    <div class="foot">AI assistant · Counsellors available 9 AM – 8 PM</div>
+    <div class="foot">You’re chatting with an AI assistant</div>
   </div>
 </section>
 
@@ -394,7 +391,6 @@ const I = {
   award: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><circle cx="12" cy="9" r="5.5" fill="currentColor" fill-opacity=".16"/><path d="m8.5 13.5-1.5 7 5-2.5 5 2.5-1.5-7"/></svg>',
   brief: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2.5" fill="currentColor" fill-opacity=".16"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 12.5h18"/></svg>',
   doc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M6 3h8l4 4v14H6Z" fill="currentColor" fill-opacity=".16"/><path d="M14 3v4h4M9 12h6M9 15.5h6"/></svg>',
-  headset: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3.5" y="13" width="4" height="6" rx="1.5" fill="currentColor" fill-opacity=".16"/><rect x="16.5" y="13" width="4" height="6" rx="1.5" fill="currentColor" fill-opacity=".16"/><path d="M18.5 19c0 1.5-2 2.5-5 2.5"/></svg>',
   wa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 20l1.2-4A8 8 0 1 1 8 18.9Z" fill="currentColor" fill-opacity=".16"/><path d="M9 9c0 3 2.5 6 6 6l1-1.5-2-1-1 .8c-1-.4-2-1.4-2.3-2.3l.8-1-1-2Z"/></svg>',
   refresh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4.5h-4.5"/></svg>',
   shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3 19.5 6v6c0 4.5-3.2 7.8-7.5 9-4.3-1.2-7.5-4.5-7.5-9V6Z" fill="currentColor" fill-opacity=".16"/><path d="m9 12 2 2 4-4" stroke-linecap="round"/></svg>',
@@ -478,11 +474,10 @@ const QUALS = ['12th/ Higher Secondary', 'Pursuing Diploma / Bachelor’s', 'Com
 let S;
 function freshState() {
   return { program: $('#pageSel').value, trigger: null, opened: false, lead: null, qual: null, pct12: null, pct10ok: null, eligible: null,
-    intents: [], unanswered: [], handoff: false, ask: null, draft: {} };
+    intents: [], unanswered: [], ask: null, draft: {} };
 }
 S = freshState();
 const P = () => PROGRAMS[S.program];
-const online = () => $('#onlineT').checked;
 
 /* ---------------- CRM event log ---------------- */
 function crm(event, data = {}) {
@@ -505,15 +500,14 @@ function freezeChips() { stream.querySelectorAll('.chips:not(.used)').forEach(c 
 function byline(who) {
   const last = [...stream.children].reverse().find(n => n.dataset.by);
   if (last && last.dataset.by === who) return;
-  const n = add(el(who === 'human' ? '<div class="by"><span class="mini human">AK</span><b>Ananya K.</b> Counsellor</div>' : `<div class="by"><span class="mini">${I.avatarStill}</span><b>Admissions assistant</b> AI</div>`));
+  const n = add(el(`<div class="by"><span class="mini">${I.avatarStill}</span><b>Admissions assistant</b> AI</div>`));
   n.dataset.by = who;
 }
-async function bot(html, { human = false, delay = 650 } = {}) {
-  byline(human ? 'human' : 'bot');
+async function bot(html, { delay = 650 } = {}) {
+  byline('bot');
   const typing = add(el('<div class="row"><div class="bubble"><span class="typing"><i></i><i></i><i></i></span></div></div>'));
   await wait(delay);
   typing.querySelector('.bubble').innerHTML = html;
-  if (human) typing.querySelector('.bubble').classList.add('human');
   scroll();
   return typing;
 }
@@ -534,17 +528,16 @@ function chips(list) {
   return add(wrap);
 }
 async function noDetails() {
-  await bot(`<p>I don’t have confirmed details for ${esc(P().name)} yet. A counsellor can take you through the fees, eligibility and syllabus.</p>`);
-  chips([['Talk to a counsellor', topicCounsellor, 'headset'], ['Change programme', changeProgram, 'refresh']]);
+  await bot(`<p>I don’t have confirmed details for ${esc(P().name)} yet. Our admissions team will share the fees, eligibility and syllabus with you.</p>`);
+  chips([['Documents needed', topicDocs, 'doc'], ['Change programme', changeProgram, 'refresh']]);
 }
 function menuChips(exclude) {
-  if (!P().fee) return chips([['Talk to a counsellor', topicCounsellor, 'headset'], ['Documents needed', topicDocs, 'doc'], ['Change programme', changeProgram, 'refresh']]);
+  if (!P().fee) return chips([['Documents needed', topicDocs, 'doc'], ['Change programme', changeProgram, 'refresh']]);
   const all = [['Fees & EMI', topicFees, 'rupee'], ['Am I eligible?', topicElig, 'check'], ['Syllabus', topicSyllabus, 'book'],
-    ['PwC & certifications', topicCerts, 'award'], ['Careers & salary', topicCareers, 'brief'], ['Documents needed', topicDocs, 'doc'], ['Change programme', changeProgram, 'refresh'], ['Talk to a counsellor', topicCounsellor, 'headset']].filter(c => c[1] !== topicCerts || P().pwc);
+    ['PwC & certifications', topicCerts, 'award'], ['Careers & salary', topicCareers, 'brief'], ['Documents needed', topicDocs, 'doc'], ['Change programme', changeProgram, 'refresh']].filter(c => c[1] !== topicCerts || P().pwc);
   if (!P().pwc) all.splice(3, 0, ['Included certifications', topicCerts, 'award']);
   if (!exclude) { const w = chips(all); w.classList.add('topics'); w.querySelectorAll('.chip').forEach(b => b.insertAdjacentHTML('beforeend', I.dot)); return scroll(); }
-  const counsellor = all[all.length - 1];
-  chips(all.filter(c => c[1] !== exclude && c !== counsellor).slice(0, 3).concat(exclude === topicCounsellor ? [] : [counsellor]));
+  chips(all.filter(c => c[1] !== exclude).slice(0, 3));
 }
 function track(intent) { if (!S.intents.includes(intent)) S.intents.push(intent); crm('intent_viewed', { intent }); }
 
@@ -557,7 +550,7 @@ async function openChat(trigger) {
   if (!S.lead) return startIntro();
   welcome(`Welcome back, ${esc(first())}!`, 'Good to see you again.');
   await bot(`<p>You were looking at <b>${esc(P().name)}</b>${S.eligible ? ', and you’re eligible for it' : ''}. Shall we carry on from there?</p>`);
-  chips([['Start my application', applyNow, 'check'], ['Fees & EMI', topicFees, 'rupee'], ['Talk to my counsellor', topicCounsellor, 'headset']]);
+  chips([['Start my application', applyNow, 'check'], ['Fees & EMI', topicFees, 'rupee']]);
 }
 const first = () => S.lead.name.split(' ')[0];
 
@@ -627,7 +620,7 @@ function setProgram(k, how) {
   const from = S.program; S.picked = true;
   if (k !== from) { S.program = k; S.eligible = S.qual = S.pct12 = null; S.pct10ok = null; }
   crm('program_selected', { selected: P().name, previous: from === k ? null : PROGRAMS[from].name, how, lead_id: S.lead ? S.lead.id : null });
-  if (!S.handoff) $('#onlineT').onchange();
+  showStatus();
 }
 // The programme whose page the visitor is on comes first.
 function programList(onPick) {
@@ -636,7 +629,7 @@ function programList(onPick) {
   w.classList.add('topics', 'programs');
   w.querySelectorAll('.chip').forEach((b, i) => {
     const p = PROGRAMS[keys[i]];
-    b.querySelector('span').insertAdjacentHTML('beforeend', `<small>${p.fee ? `${p.years} years · ${p.fee.total}${keys[i] === here ? ' · This page' : ''}` : 'Details from a counsellor'}</small>`);
+    b.querySelector('span').insertAdjacentHTML('beforeend', `<small>${p.fee ? `${p.years} years · ${p.fee.total}${keys[i] === here ? ' · This page' : ''}` : 'Details not published yet'}</small>`);
     b.insertAdjacentHTML('beforeend', I.dot);
   });
   scroll();
@@ -661,7 +654,7 @@ async function askProgram(lead) {
   await bot(`<p>${lead} Which programme are you interested in?</p>`);
   stepChips(st, 'program');
 }
-const aboutLine = () => P().fee ? `What would you like to know about <b>${esc(P().name)}</b>?` : `A counsellor can take you through <b>${esc(P().name)}</b>.`;
+const aboutLine = () => P().fee ? `What would you like to know about <b>${esc(P().name)}</b>?` : `Our admissions team will contact you about <b>${esc(P().name)}</b>.`;
 async function changeProgram() {
   const st = S;
   await bot('<p>Sure. Which one would you like to see?</p>');
@@ -669,7 +662,6 @@ async function changeProgram() {
 }
 async function switchProgram(k, how, next) {
   setProgram(k, how);
-  if (S.handoff) return bot(`<p>Sure, let’s talk about <b>${esc(P().name)}</b>. What would you like to know?</p>`, { human: true });
   await bot(`<p>${next ? `Switching to <b>${esc(P().name)}</b>.` : aboutLine()}</p>`);
   next ? next() : menuChips();
 }
@@ -749,7 +741,7 @@ async function topicFees() {
     <p class="note">Not included: ${f.processing} admission processing fee (Indian students), ₹4,000 for your degree certificate or convocation, and ₹300 per subject if you retake an exam.</p>
     <p style="margin-top:10px"><span class="pill">${I.check}No-cost EMI available</span></p></div>
     <div class="card-f"><button class="cta" data-lead="emi">${I.wa}Get my EMI plan on WhatsApp</button></div>`).querySelector('[data-lead]').onclick = e => { me('Get my EMI plan on WhatsApp'); sendAsset('emi_plan'); };
-  chips([['Am I eligible?', topicElig, 'check'], ['What will I study?', topicSyllabus, 'book'], ['Talk to a counsellor', topicCounsellor, 'headset']]);
+  chips([['Am I eligible?', topicElig, 'check'], ['What will I study?', topicSyllabus, 'book']]);
 }
 
 async function topicElig() {
@@ -770,8 +762,8 @@ async function topicElig() {
 }
 async function qFinal() {
   S.qual = 'Studying for a degree'; crm('eligibility_answer', { qualification: S.qual });
-  await bot('<p>You’ll need a bachelor’s degree with at least <b>40%</b>. If your final result isn’t out yet, a counsellor can tell you whether you can apply now.</p>');
-  chips([['Ask a counsellor', topicCounsellor, 'headset'], ['Fees & EMI', topicFees, 'rupee'], ['Syllabus', topicSyllabus, 'book']]);
+  await bot('<p>You’ll need a bachelor’s degree with at least <b>40%</b>. You can apply once your final result is out.</p>');
+  chips([['Fees & EMI', topicFees, 'rupee'], ['Syllabus', topicSyllabus, 'book']]);
 }
 async function qGrad() {
   S.qual = 'Graduate'; crm('eligibility_answer', { qualification: S.qual });
@@ -829,9 +821,8 @@ async function eligResult() {
     await bot(`<p>You don’t meet the minimum for ${esc(P().name)} just yet, but you may still have options.</p>`);
     card(`<div class="card-h"><span class="ic">${I.alert}</span>What this programme needs</div>
       <div class="card-b"><p>${esc(P().name)} needs ${e.needsGrad ? '40% in a bachelor’s degree, 40% in 10th' : '40% in 10th'} and either 40% in 12th or 50% in a 3-year diploma.${e.maths ? ' It also needs a BCA or computer science degree, or Maths in 12th or graduation.' : ''}</p>
-      <p>A counsellor can look at your marks and suggest a way forward, such as an improvement exam or a different programme.</p></div>
-      <div class="card-f"><button class="cta" data-a="c">${I.headset}Ask a counsellor</button></div>`).querySelector('[data-a=c]').onclick = () => { me('Ask a counsellor'); topicCounsellor(); };
-    if (e.needsGrad && S.qual !== 'Graduate') chips([['Look at bachelor’s programmes', changeProgram, 'book']]);
+      <p>If your marks change after an improvement exam, you can check again. You can also look at another programme.</p></div>
+      <div class="card-f"><button class="cta" data-a="c">${I.book}See other programmes</button></div>`).querySelector('[data-a=c]').onclick = () => { me('See other programmes'); changeProgram(); };
   }
 }
 
@@ -857,10 +848,10 @@ async function faqMaths() {
   track('faq_no_maths');
   if (!P().fee) return noDetails();
   if (P().elig.maths) await bot('<p>Not if you have a BCA or computer science degree. With any other degree, you need to have studied Maths in 12th or in your degree.</p>');
-  else if (P().short !== 'BCA') await bot('<p>No, Maths isn’t listed as a requirement. Eligibility is based on your marks, not your subjects. A counsellor can confirm this for your board.</p>');
+  else if (P().short !== 'BCA') await bot('<p>No, Maths isn’t listed as a requirement. Eligibility is based on your marks, not your subjects.</p>');
   else
-  await bot('<p>No, Maths isn’t listed as a requirement. Eligibility is based on your marks, not your subjects, and the course starts from the basics of programming.</p><p>A counsellor can confirm this for your board.</p>');
-  chips([['Am I eligible?', topicElig, 'check'], ['Talk to a counsellor', topicCounsellor, 'headset']]);
+  await bot('<p>No, Maths isn’t listed as a requirement. Eligibility is based on your marks, not your subjects, and the course starts from the basics of programming.</p>');
+  chips([['Am I eligible?', topicElig, 'check']]);
 }
 
 async function topicCerts() {
@@ -888,7 +879,7 @@ async function topicCareers() {
 async function faqWorking() {
   track('faq_working');
   await bot('<p>Yes, it’s designed for that. Classes are live and also recorded, so you can catch up after work. You don’t need to attend campus regularly.</p>');
-  chips([['Fees & EMI', topicFees, 'rupee'], ['Am I eligible?', topicElig, 'check'], ['Talk to a counsellor', topicCounsellor, 'headset']]);
+  chips([['Fees & EMI', topicFees, 'rupee'], ['Am I eligible?', topicElig, 'check']]);
 }
 
 async function topicDocs() {
@@ -913,9 +904,9 @@ async function topicApprovals() {
 /* ---------------- Apply / lead capture ---------------- */
 async function applyNow() {
   track('apply');
-  await bot(`<p>Great choice! A counsellor will call you on <b>${maskPhone(S.lead.phone)}</b> ${online() ? 'within 10 minutes' : 'at 10 AM tomorrow'} and help you complete your application.</p>`);
+  await bot(`<p>Great choice! Our admissions team will call you on <b>${maskPhone(S.lead.phone)}</b> to help you complete your application.</p>`);
   crm('application_started', { lead_id: S.lead.id });
-  chips([['Talk to a counsellor now', topicCounsellor, 'headset'], ['Documents needed', topicDocs, 'doc'], ['Fees & EMI', topicFees, 'rupee']]);
+  chips([['Documents needed', topicDocs, 'doc'], ['Fees & EMI', topicFees, 'rupee']]);
 }
 
 // The lead already exists by the time the chat starts, so requests are fulfilled directly.
@@ -931,29 +922,15 @@ async function sendAsset(intent) {
   menuChips();
 }
 
-/* ---------------- Counsellor handoff ---------------- */
-async function topicCounsellor() {
-  track('counsellor');
-  if (S.handoff) return bot('<p>I’m right here. What would you like to ask?</p>', { human: true, delay: 300 });
-  if (!online()) {
-    await bot('<p>Our counsellors are back at <b>9 AM</b>. When should we call you? You can also message us on WhatsApp.</p>');
-    const slots = ['Tomorrow 10–11 AM', 'Tomorrow 1–2 PM', 'Tomorrow 6–7 PM'];
-    chips(slots.map(s => [s, async () => { crm('callback_booked', { lead_id: S.lead.id, slot: s }); await bot(`<p>Booked. A counsellor will call you on <b>${maskPhone(S.lead.phone)}</b> <b>${s.charAt(0).toLowerCase() + s.slice(1)}</b>. They’ll have this chat, so you won’t have to repeat anything.</p>`); menuChips(topicCounsellor); }, 'clock'])
-      .concat([['Continue on WhatsApp', goWhatsApp, 'wa']]));
-    return;
-  }
-  S.handoff = true;
-  crm('handoff_requested', { lead_id: S.lead.id, context_shared: { program: S.program, highest_qualification: S.lead.qualification || S.qual, percentage_band: S.pct12, eligible: S.eligible, topics_viewed: S.intents } });
-  sys(I.headset + 'Finding you a counsellor…');
-  await wait(1200);
-  sys('Ananya K., admissions counsellor, has joined and can see this chat');
-  const ctx = [S.eligible ? 'you’re eligible' : null, S.intents.includes('fees') ? 'you’ve seen the fees' : null].filter(Boolean).join(' and ');
-  await bot(`<p>Hi ${esc(S.lead.name.split(' ')[0])}, I’m Ananya. I see you’re interested in <b>${esc(P().name)}</b>${ctx ? ', and ' + ctx : ''}.</p><p>${S.eligible ? 'Would you like to complete your application together now? It takes about 10 minutes.' : 'How can I help?'}</p>`, { human: true, delay: 1400 });
-  $('#status').innerHTML = '<i></i>Ananya K. · Counsellor';
+/* ---------------- Asked for a person, or for WhatsApp ---------------- */
+async function topicHuman() {
+  track('asked_for_person');
+  await bot('<p>I’m an AI assistant, so I can’t transfer you from here. You can reach our admissions team on <b>8956983919</b>.</p>');
+  menuChips(topicHuman);
 }
 async function goWhatsApp() {
   crm('moved_to_whatsapp', { lead_id: S.lead && S.lead.id });
-  await bot('<p>Let’s continue on WhatsApp. The same team will help you there, and they’ll have this chat.</p>');
+  await bot('<p>Let’s continue on WhatsApp. Our admissions team will have this chat.</p>');
   card(`<div class="card-b" style="display:flex;gap:10px;align-items:center"><span style="flex:1;color:var(--ink-2)">wa.me link with a pre-filled message: “${esc(P().short)}, ref ${S.lead ? S.lead.id : 'new'}”</span><button class="cta wa">${I.wa}Open</button></div>`);
 }
 
@@ -969,7 +946,7 @@ const RULES = [
   [/work|job and|full.?time|office/i, faqWorking],
   [/document|aadhar|aadhaar|marksheet|photo/i, topicDocs],
   [/apply|admission|seat|enrol|enroll|join/i, applyNow],
-  [/human|counsel|call|talk|agent|person|number/i, topicCounsellor],
+  [/human|counsel|call|talk|agent|person|number/i, topicHuman],
   [/whatsapp/i, goWhatsApp],
 ];
 $('#composer').onsubmit = async e => {
@@ -978,7 +955,6 @@ $('#composer').onsubmit = async e => {
   // Nothing but the requested field is accepted until the details are in.
   if (S.ask) { clearTimeout(otpTimer); if ($('.field')) answerIntro(v); return; }
   $('#msg').value = ''; me(v);
-  if (S.handoff) { crm('message_to_counsellor', { text: v }); return bot('<p>Let me check that for you.</p>', { human: true, delay: 1600 }); }
   const hit = RULES.find(([re]) => re.test(v)), k = detectProgram(v);
   if (/(change|switch|other|another|different|all|list|which)\b.*(program|course|degree)/i.test(v) && !k) return changeProgram();
   if (k && k !== S.program) return switchProgram(k, 'typed', hit && hit[1]);
@@ -988,8 +964,8 @@ $('#composer').onsubmit = async e => {
 };
 async function unanswered(v) {
   S.unanswered.push(v); crm('unanswered_question', { text: v });
-  await bot('<p>I’m not sure about that one, and I don’t want to guess. A counsellor can give you the right answer.</p>');
-  chips([['Ask a counsellor', topicCounsellor, 'headset'], ['Show me the main topics', () => menuChips()]]);
+  await bot('<p>I’m not sure about that one, and I don’t want to guess. You can ask our admissions team on <b>8956983919</b>.</p>');
+  chips([['Show me the main topics', () => menuChips()]]);
 }
 
 /* ---------------- Utilities ---------------- */
@@ -1016,24 +992,23 @@ $('#menu').onclick = e => {
   const a = e.target.closest('button'); if (!a) return; $('#menu').hidden = true;
   if (a.dataset.act === 'restart') { dockForm(); stream.innerHTML = ''; const { lead, program, picked } = S; S = freshState(); Object.assign(S, { lead, program, picked }); setAsk(null); openChat('restart'); }
   if (a.dataset.act === 'program') { me('Change programme'); changeProgram(); }
-  if (a.dataset.act === 'counsellor') { me('Talk to a counsellor'); topicCounsellor(); }
   if (a.dataset.act === 'whatsapp') { me('Continue on WhatsApp'); goWhatsApp(); }
 };
 $('#crmBtn').onclick = () => $('#crm').hidden = !$('#crm').hidden;
 $('#crmX').onclick = () => $('#crm').hidden = true;
-$('#onlineT').onchange = () => { if (!S.handoff) $('#status').innerHTML = `<i class="${online() ? '' : 'off'}"></i>${esc(P().name)} · ${online() ? 'counsellors online' : 'counsellors offline'}`; };
+function showStatus() { $('#status').innerHTML = `<i></i>${esc(P().name)} · AI assistant`; }
 
 function applyPage() {
   const p = P();
   $('#heroTitle').textContent = p.long; $('#heroTag').textContent = p.hero; $('#aboutTitle').textContent = 'About the ' + p.name + ' Program';
-  $('#factFee').textContent = p.fee.total; $('#formProg').textContent = p.short; $('#factYears').textContent = p.years + ' years'; $('#aboutText').textContent = 'A UGC-entitled online degree from D Y Patil University. ' + p.about; $('#onlineT').onchange();
+  $('#factFee').textContent = p.fee.total; $('#formProg').textContent = p.short; $('#factYears').textContent = p.years + ' years'; $('#aboutText').textContent = 'A UGC-entitled online degree from D Y Patil University. ' + p.about; showStatus();
   document.title = 'DY Patil ' + p.name + ': admissions assistant prototype';
 }
 function reset() {
   dockForm(); stream.innerHTML = ''; $('#crmEv').innerHTML = '<div style="color:#888">No events yet. Open the chat to start.</div>';
   S = freshState(); setAsk(null); $('#panel').classList.remove('big');
   if ($('#knownT').checked) { S.lead = { id: 'L-482913', name: 'Riya Sharma', phone: '9876502168', qualification: P().elig.needsGrad ? QUALS[3] : QUALS[0] }; S.qual = P().elig.needsGrad ? 'Graduate' : '12th'; S.pct12 = 'Above 60%'; S.eligible = true; }
-  $('#panel').hidden = true; $('#launcher').hidden = false; $('#onlineT').onchange();
+  $('#panel').hidden = true; $('#launcher').hidden = false; showStatus();
   applyPage(); window.scrollTo(0, 0); scheduleHello();
 }
 $('#resetBtn').onclick = reset;
