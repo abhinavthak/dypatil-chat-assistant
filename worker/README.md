@@ -1,56 +1,70 @@
 # Answers from the website
 
 After the assistant has collected a learner's details, typed questions are answered by an
-open source model that reads only the dypatiledu.com website.
+open source model that reads only the dypatiledu.com website. Everything runs on Cloudflare's
+free plan.
 
 ```
-chat page ──question, programme, qualification──▶ Cloudflare Worker ──▶ Llama 3.1 8B (Workers AI)
-                                                      │
-                                       finds the 6 best passages in kb/site.json
+chat page ──question, programme, qualification──▶ Cloudflare Worker
+                                                    │ 1. finds the 5 closest passages (Vectorize)
+                                                    │ 2. asks Llama 3.1 8B to answer from them (Workers AI)
+                                                    ▼
+                                          answer + links to the pages used
 ```
 
 - **Knowledge base:** `scripts/build-kb.mjs` reads every page in the site's sitemap (programme,
   fees, eligibility, syllabus, admissions, policies and the blog) and writes `kb/site.json`.
-  The GitHub workflow `Refresh knowledge base` reruns it every Monday and commits any change.
-  You can also run it by hand from the Actions tab.
-- **Search:** keyword search (BM25) over the passages, nudged towards the programme the learner
-  picked and towards programme pages over blog posts.
-- **Model:** `@cf/meta/llama-3.1-8b-instruct-fp8-fast` on Cloudflare Workers AI. It's told to
-  answer only from the passages and to say `NO_ANSWER` otherwise. The chat then shows its usual
-  "I don't want to guess" message with the talk-to-a-counsellor button.
-- **No secrets in the page.** The model runs behind the Worker's AI binding, so there's no API key
-  anywhere. The page sends the question, the programme and the highest qualification. It never
-  sends the learner's name, phone or email.
+- **Search index:** `scripts/sync-vectors.mjs` turns each passage into an embedding with the open
+  source bge-small model and stores it in a Cloudflare Vectorize index called `dypatil-site`.
+  It creates the index the first time, and after that only sends new or changed passages.
+- **Refresh:** the GitHub workflow `Refresh knowledge base` runs both scripts every Monday, and
+  whenever either script changes. You can also run it from the Actions tab.
+- **Model:** `@cf/meta/llama-3.1-8b-instruct-fp8-fast` on Workers AI. It's told to answer only
+  from the passages and to say `NO_ANSWER` otherwise. The chat then shows its usual "I don't want
+  to guess" message with the talk-to-a-counsellor button.
+- **No secrets in the page.** The models run behind the Worker's AI binding. The page sends the
+  question, the programme and the highest qualification. It never sends the learner's name,
+  phone or email.
 - **If the Worker is down or not set,** the chat falls back to its built-in topics, as before.
 
-## Deploy
+## Free plan limits
 
-1. Make a Cloudflare account. Workers AI's open models are free up to 10,000 "neurons" a day,
-   which is roughly 400 questions. After that it's about $0.011 per 1,000 neurons.
-2. Turn on the **Workers Paid** plan ($5 a month). Loading the 8 MB knowledge base takes about
-   0.7 seconds of CPU when the Worker starts, and the free plan stops a request after 10 ms.
-3. From this folder:
+| What | Free allowance | This setup |
+|---|---|---|
+| Workers AI | 10,000 neurons a day | About 20 per question, so roughly 450 questions a day. The first full index build uses about 3,000. |
+| Vectorize storage | 5 million stored dimensions | About 7,000 passages × 384 ≈ 2.7 million |
+| Vectorize queries | 30 million queried dimensions a month | About 60,000 questions a month |
+| Worker CPU | 10 ms per request | A few ms: the heavy work happens in Cloudflare's services |
+
+Past the Workers AI daily allowance, questions fail until midnight UTC and the chat falls back to
+its built-in topics.
+
+## Set up (once)
+
+1. **Cloudflare account.** Sign up at cloudflare.com (free plan). Copy your **Account ID** from
+   the dashboard (Workers & Pages, right-hand side).
+2. **API token for GitHub.** In Cloudflare, My Profile > API Tokens > Create Token > Custom token,
+   with two account permissions: **Workers AI: Read** and **Vectorize: Edit**.
+3. **GitHub secrets.** In this repo, Settings > Secrets and variables > Actions, add
+   `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`.
+4. **Build the index.** Merge the pull request (or run `Refresh knowledge base` from the Actions
+   tab). The run creates the `dypatil-site` index and fills it, and commits `kb/vector-ids.json`.
+5. **Deploy the Worker.** From this folder:
    ```
    npx wrangler login
    npx wrangler deploy
    ```
    Wrangler prints the Worker's address, like `https://dypatil-assistant-answers.<you>.workers.dev`.
-4. Try it without changing the site: open the chat page with
+6. **Try it** without changing the site: open the chat page with
    `?api=https://dypatil-assistant-answers.<you>.workers.dev` at the end of its address.
-5. To make it permanent, paste the address into `ANSWER_API_URL` near the top of the script in
+7. **Make it permanent:** paste the address into `ANSWER_API_URL` near the top of the script in
    `index.html`.
-
-Before this branch is merged, `kb/site.json` only exists on the branch. To test then, deploy with:
-```
-npx wrangler deploy --var KB_URL:https://raw.githubusercontent.com/abhinavthak/dypatil-chat-assistant/llm-answers/kb/site.json
-```
 
 ## Settings (in `wrangler.toml`)
 
 | Setting | What it does |
 |---|---|
-| `MODEL` | The Workers AI model. Smaller and cheaper: `@cf/meta/llama-3.2-3b-instruct`. |
-| `KB_URL` | Where the Worker reads the knowledge base. Defaults to `main`. |
+| `MODEL` | The Workers AI model. Smaller: `@cf/meta/llama-3.2-3b-instruct`. |
 | `ALLOWED_ORIGINS` | Sites allowed to call the Worker. Add your custom domain if the page moves. |
 | `RATE_LIMITER` | Optional per-visitor limit, commented out. |
 

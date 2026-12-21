@@ -1,79 +1,47 @@
 // Answer worker for the D Y Patil Online admissions assistant.
 //
-// The chat page sends a learner's question here. The worker finds the most relevant
-// passages from the website knowledge base (kb/site.json), asks an open source model
-// on Cloudflare Workers AI to answer from those passages only, and returns the answer
-// with the pages it came from. If the passages don't answer it, it says so, and the
-// chat offers the counsellor call-back instead.
+// The chat page sends a learner's question here. The worker finds the most relevant passages
+// from the dypatiledu.com website in a Cloudflare Vectorize index, asks an open source model on
+// Cloudflare Workers AI to answer from those passages only, and returns the answer with the pages
+// it came from. If the passages don't answer it, it says so, and the chat offers the counsellor
+// call-back instead.
 //
-// Nothing secret lives in the chat page: the model runs behind this worker's AI binding.
+// Nothing secret lives in the chat page: the models run behind this worker's AI binding.
+// Everything here fits Cloudflare's free plan: the heavy work (embedding, search, the model)
+// happens in Cloudflare's services, so the worker itself uses only a few ms of CPU per question.
 
 const DEFAULT_MODEL = '@cf/meta/llama-3.1-8b-instruct-fp8-fast';
-const TOP_K = 6;
-const KB_TTL_MS = 60 * 60 * 1000;
+const EMBED_MODEL = '@cf/baai/bge-small-en-v1.5'; // must match scripts/sync-vectors.mjs
+const CANDIDATES = 20;
+const TOP_K = 5;
 const MAX_QUESTION = 500;
 
 const PROGRAM_PATHS = { BCA: '/online-bca', BBA: '/online-bba', MBA: '/online-mba', MCA: '/online-mca', MBAP: '/mba-plus', BBAP: '/bba-plus' };
 
-/* ---------------- Knowledge base and search ---------------- */
+/* ---------------- Search ---------------- */
 const STOP = new Set('a an and are as at be by can do does for from has have how i if in is it its me my of on or our so than that the their them then there these this to us was we what when where which who why will with would you your yes no please tell about want know need get'.split(' '));
-// Light stemming, plus British and American spellings treated alike (specialization, specialisation).
-const SAME = { maths: 'math', mathematic: 'math', mathematics: 'math', fees: 'fee', programme: 'program', programmes: 'program', emis: 'emi', instalment: 'installment', instalments: 'installment' };
-const stem = w => {
-  if (SAME[w]) return SAME[w];
-  w = w.replace(/iz(e|es|ed|ing|ation|ations)$/, 'is$1');
-  return w.length > 4 ? w.replace(/(ies)$/, 'y').replace(/(ing|ed|es|s)$/, '') : w;
-};
-const tokens = s => (s.toLowerCase().normalize('NFKD').match(/[a-z0-9₹]+/g) || []).filter(w => !STOP.has(w)).map(stem);
+const words = s => new Set((s.toLowerCase().match(/[a-z0-9]+/g) || []).filter(w => w.length > 2 && !STOP.has(w)));
 
-let KB = null, kbLoaded = 0;
-async function loadKb(env) {
-  if (KB && Date.now() - kbLoaded < KB_TTL_MS) return KB;
-  const res = await fetch(env.KB_URL, { cf: { cacheTtl: 3600, cacheEverything: true } });
-  if (!res.ok) { if (KB) return KB; throw new Error(`Knowledge base fetch failed: ${res.status}`); }
-  const data = await res.json();
-  const docs = data.chunks.map(c => {
-    const tf = new Map();
-    // Title and section words count twice: they say what the passage is about.
-    for (const t of [...tokens(c.title), ...tokens(c.section || ''), ...tokens(c.title), ...tokens(c.section || ''), ...tokens(c.text)]) tf.set(t, (tf.get(t) || 0) + 1);
-    let len = 0; tf.forEach(n => len += n);
-    return { ...c, tf, len, path: new URL(c.url).pathname.toLowerCase() };
-  });
-  // Inverted index: for each word, the passages that contain it and how often.
-  const post = new Map();
-  docs.forEach((d, i) => { d.tf.forEach((f, t) => { let l = post.get(t); if (!l) post.set(t, l = []); l.push(i, f); }); d.tf = null; });
-  const avg = docs.reduce((s, d) => s + d.len, 0) / docs.length;
-  KB = { docs, post, avg, n: docs.length }; kbLoaded = Date.now();
-  return KB;
-}
-
-// BM25, nudged towards the programme the learner chose and towards programme pages over blog posts.
-function search(kb, query, program) {
-  const q = [...new Set(tokens(query))];
-  if (!q.length) return [];
-  const base = PROGRAM_PATHS[program];
-  const k1 = 1.4, b = 0.75;
-  const score = new Map();
-  for (const t of q) {
-    const l = kb.post.get(t); if (!l) continue;
-    const df = l.length / 2, idf = Math.log(1 + (kb.n - df + 0.5) / (df + 0.5));
-    for (let j = 0; j < l.length; j += 2) {
-      const d = kb.docs[l[j]], f = l[j + 1];
-      score.set(l[j], (score.get(l[j]) || 0) + idf * (f * (k1 + 1)) / (f + k1 * (1 - b + b * d.len / kb.avg)));
-    }
-  }
-  const scored = [];
-  for (const [i, raw] of score) {
-    const d = kb.docs[i]; let s = raw;
-    if (base && d.path.startsWith(base)) s *= 1.6;
-    else if (base && Object.values(PROGRAM_PATHS).some(p => p !== base && d.path.startsWith(p))) s *= 0.8;
-    if (d.kind === 'blog') s *= 0.75;
-    scored.push([s, d]);
-  }
-  scored.sort((x, y) => y[0] - x[0]);
+// Meaning-based search in Vectorize, then a light re-rank: the learner's programme first,
+// programme pages over blog posts, and a small bonus when the question's words are in the heading.
+async function search(env, query, program) {
+  // bge models find passages better when a short question carries this instruction.
+  const emb = await env.AI.run(EMBED_MODEL, { text: ['Represent this sentence for searching relevant passages: ' + query] });
+  const res = await env.VECTORIZE.query(emb.data[0], { topK: CANDIDATES, returnMetadata: 'all' });
+  const base = PROGRAM_PATHS[program], q = words(query);
+  const ranked = (res.matches || []).filter(m => m.metadata && m.metadata.text).map(m => {
+    const d = m.metadata, path = new URL(d.url).pathname.toLowerCase();
+    let s = m.score;
+    if (base && path.startsWith(base)) s += 0.04;
+    else if (base && Object.values(PROGRAM_PATHS).some(p => p !== base && path.startsWith(p)) && !q.has(path.split('/')[1].replace(/^online-|-plus$/g, ''))) s -= 0.03;
+    if (d.kind === 'blog') s -= 0.03;
+    const head = words(d.title + ' ' + d.section); let hits = 0; q.forEach(w => head.has(w) && hits++);
+    s += Math.min(hits, 3) * 0.01;
+    return [s, d];
+  }).sort((a, b) => b[0] - a[0]);
   // At most two passages from one page, so a single long page doesn't crowd out the rest.
   const out = [], perPage = new Map();
-  for (const [, d] of scored) {
+  for (const [, d] of ranked) {
     const n = perPage.get(d.url) || 0; if (n >= 2) continue;
     perPage.set(d.url, n + 1); out.push(d);
     if (out.length === TOP_K) break;
@@ -138,11 +106,10 @@ export default {
       .map(t => ({ role: t.role, content: t.text.slice(0, 600) }));
 
     try {
-      const kb = await loadKb(env);
       const lastUser = history.filter(t => t.role === 'user').slice(-1)[0];
-      let passages = search(kb, question, program);
-      // A short follow-up ("what about fees?") also searches with the previous question.
-      if (passages.length < 3 && lastUser) passages = search(kb, lastUser.content + ' ' + question, program);
+      // A short follow-up ("and for MBA?") is searched together with the previous question.
+      const query = lastUser && question.split(/\s+/).length < 6 ? lastUser.content + ' ' + question : question;
+      const passages = await search(env, query, program);
       if (!passages.length) return json({ answered: false, reason: 'no_passages' }, 200, c.headers);
 
       const out = await env.AI.run(env.MODEL || DEFAULT_MODEL, {

@@ -13,7 +13,7 @@ const SITE = 'https://www.dypatiledu.com';
 const OUT = new URL('../kb/site.json', import.meta.url);
 const UA = 'Mozilla/5.0 (compatible; dypatil-chat-assistant-kb/1.0; +https://github.com/abhinavthak/dypatil-chat-assistant)';
 const CONCURRENCY = 4;
-const CHUNK = 900; // characters per passage, roughly 200 tokens
+const CHUNK = 1400; // characters per passage, roughly 350 tokens. Fewer, larger passages keep the search index inside Cloudflare's free 5 million dimensions.
 const noBlog = process.argv.includes('--no-blog');
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -139,10 +139,10 @@ async function main() {
   const common = [...boiler].filter(l => l.length > 25 && !/^(home|apply|enquire|menu|close|submit|read more|know more)/i.test(l));
   if (common.length) chunks.push({ id: chunks.length, url: SITE, title: 'Site-wide details (header and footer)', kind: 'page', section: '', text: common.join('\n').slice(0, CHUNK * 3) });
 
+  if (pages.length < urls.length * 0.8) { console.error('Fewer than 80% of pages were read. Keeping the old knowledge base.'); process.exit(1); }
   await mkdir(new URL('.', OUT), { recursive: true });
   await writeFile(OUT, JSON.stringify({ site: SITE, pages: pages.length, chunks }));
   console.log(`Wrote ${chunks.length} passages from ${pages.length} pages to kb/site.json`);
-  if (pages.length < urls.length * 0.8) { console.error('Fewer than 80% of pages were read. Not trusting this build.'); process.exit(1); }
 }
 
 main().catch(e => { console.error(e); process.exit(1); });
