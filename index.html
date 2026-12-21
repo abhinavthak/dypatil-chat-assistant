@@ -265,6 +265,7 @@
   @keyframes shake { 25% { transform: translateX(-6px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
   button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
   .p-head button:focus-visible { outline-color: #fff; }
+  .nb { white-space: nowrap; }
   .p-head .t { min-width: 0; }
   .p-head .t b { white-space: nowrap; }
   @media (max-width: 350px) { .p-head .t b { font-size: 14px; letter-spacing: -.01em; } .p-head { gap: 8px; } }
@@ -357,6 +358,7 @@
   <div class="menu" id="menu" hidden>
     <button data-act="restart"><span data-icon="refresh"></span>Start over</button>
     <button data-act="program"><span data-icon="book"></span>Change programme</button>
+    <button data-act="counsellor"><span data-icon="phone"></span>Talk to a counsellor</button>
     <button data-act="whatsapp"><span data-icon="wa"></span>Continue on WhatsApp</button>
   </div>
   <div class="progress" id="progress" role="progressbar" aria-label="Getting started" aria-valuemin="1" aria-valuemax="6"><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -529,12 +531,12 @@ function chips(list) {
 }
 async function noDetails() {
   await bot(`<p>I don’t have confirmed details for ${esc(P().name)} yet. Our admissions team will share the fees, eligibility and syllabus with you.</p>`);
-  chips([['Documents needed', topicDocs, 'doc'], ['Change programme', changeProgram, 'refresh']]);
+  chips([['Talk to a counsellor', topicCounsellor, 'phone'], ['Documents needed', topicDocs, 'doc'], ['Change programme', changeProgram, 'refresh']]);
 }
 function menuChips(exclude) {
-  if (!P().fee) return chips([['Documents needed', topicDocs, 'doc'], ['Change programme', changeProgram, 'refresh']]);
+  if (!P().fee) return chips([['Talk to a counsellor', topicCounsellor, 'phone'], ['Documents needed', topicDocs, 'doc'], ['Change programme', changeProgram, 'refresh']].filter(c => c[1] !== exclude));
   const all = [['Fees & EMI', topicFees, 'rupee'], ['Am I eligible?', topicElig, 'check'], ['Syllabus', topicSyllabus, 'book'],
-    ['PwC & certifications', topicCerts, 'award'], ['Careers & salary', topicCareers, 'brief'], ['Documents needed', topicDocs, 'doc'], ['Change programme', changeProgram, 'refresh']].filter(c => c[1] !== topicCerts || P().pwc);
+    ['PwC & certifications', topicCerts, 'award'], ['Careers & salary', topicCareers, 'brief'], ['Documents needed', topicDocs, 'doc'], ['Change programme', changeProgram, 'refresh'], ['Talk to a counsellor', topicCounsellor, 'phone']].filter(c => c[1] !== topicCerts || P().pwc);
   if (!P().pwc) all.splice(3, 0, ['Included certifications', topicCerts, 'award']);
   if (!exclude) { const w = chips(all); w.classList.add('topics'); w.querySelectorAll('.chip').forEach(b => b.insertAdjacentHTML('beforeend', I.dot)); return scroll(); }
   chips(all.filter(c => c[1] !== exclude).slice(0, 3));
@@ -904,7 +906,7 @@ async function topicApprovals() {
 /* ---------------- Apply / lead capture ---------------- */
 async function applyNow() {
   track('apply');
-  await bot(`<p>Great choice! Our admissions team will call you on <b>${maskPhone(S.lead.phone)}</b> to help you complete your application.</p>`);
+  await bot(`<p>Great choice! Our admissions team will call you on <b class="nb">${maskPhone(S.lead.phone)}</b> to help you complete your application.</p>`);
   crm('application_started', { lead_id: S.lead.id });
   chips([['Documents needed', topicDocs, 'doc'], ['Fees & EMI', topicFees, 'rupee']]);
 }
@@ -922,11 +924,17 @@ async function sendAsset(intent) {
   menuChips();
 }
 
-/* ---------------- Asked for a person, or for WhatsApp ---------------- */
-async function topicHuman() {
-  track('asked_for_person');
-  await bot('<p>I’m an AI assistant, so I can’t transfer you from here. You can reach our admissions team on <b>8956983919</b>.</p>');
-  menuChips(topicHuman);
+/* ---------------- Counsellor callback: no live chat, just a promise to reach out ---------------- */
+async function topicCounsellor() {
+  track('counsellor');
+  const to = `<b class="nb">${maskPhone(S.lead.phone)}</b>`;
+  if (S.callback) await bot(`<p>Your request is already in. A counsellor will reach out to you on ${to} shortly.</p>`);
+  else {
+    S.callback = true;
+    crm('callback_requested', { lead_id: S.lead.id, promised_within_minutes: 5, program: S.program, highest_qualification: S.lead.qualification || S.qual, eligible: S.eligible, topics_viewed: S.intents });
+    await bot(`<p>Sure, ${esc(first())}. A counsellor will reach out to you on ${to} within <b>5 minutes</b>.</p><p>Meanwhile, is there anything else you’d like to know?</p>`);
+  }
+  menuChips(topicCounsellor);
 }
 async function goWhatsApp() {
   crm('moved_to_whatsapp', { lead_id: S.lead && S.lead.id });
@@ -946,7 +954,7 @@ const RULES = [
   [/work|job and|full.?time|office/i, faqWorking],
   [/document|aadhar|aadhaar|marksheet|photo/i, topicDocs],
   [/apply|admission|seat|enrol|enroll|join/i, applyNow],
-  [/human|counsel|call|talk|agent|person|number/i, topicHuman],
+  [/human|counsel|call|talk|agent|person|number/i, topicCounsellor],
   [/whatsapp/i, goWhatsApp],
 ];
 $('#composer').onsubmit = async e => {
@@ -964,8 +972,8 @@ $('#composer').onsubmit = async e => {
 };
 async function unanswered(v) {
   S.unanswered.push(v); crm('unanswered_question', { text: v });
-  await bot('<p>I’m not sure about that one, and I don’t want to guess. You can ask our admissions team on <b>8956983919</b>.</p>');
-  chips([['Show me the main topics', () => menuChips()]]);
+  await bot('<p>I’m not sure about that one, and I don’t want to guess. A counsellor can give you the right answer.</p>');
+  chips([['Talk to a counsellor', topicCounsellor, 'phone'], ['Show me the main topics', () => menuChips()]]);
 }
 
 /* ---------------- Utilities ---------------- */
@@ -992,6 +1000,7 @@ $('#menu').onclick = e => {
   const a = e.target.closest('button'); if (!a) return; $('#menu').hidden = true;
   if (a.dataset.act === 'restart') { dockForm(); stream.innerHTML = ''; const { lead, program, picked } = S; S = freshState(); Object.assign(S, { lead, program, picked }); setAsk(null); openChat('restart'); }
   if (a.dataset.act === 'program') { me('Change programme'); changeProgram(); }
+  if (a.dataset.act === 'counsellor') { me('Talk to a counsellor'); topicCounsellor(); }
   if (a.dataset.act === 'whatsapp') { me('Continue on WhatsApp'); goWhatsApp(); }
 };
 $('#crmBtn').onclick = () => $('#crm').hidden = !$('#crm').hidden;
