@@ -32,8 +32,8 @@ chat page ──question, programme, qualification──▶ Cloudflare Worker
 | What | Free allowance | This setup |
 |---|---|---|
 | Workers AI | 10,000 neurons a day | About 20 per question, so roughly 450 questions a day. The first full index build uses about 3,000. |
-| Vectorize storage | 5 million stored dimensions | About 7,000 passages × 384 ≈ 2.7 million |
-| Vectorize queries | 30 million queried dimensions a month | About 60,000 questions a month |
+| Vectorize storage | 5 million stored dimensions | About 9,300 passages × 384 ≈ 3.6 million |
+| Vectorize queries | 30 million queried dimensions a month | About 68,000 questions a month |
 | Worker CPU | 10 ms per request | A few ms: the heavy work happens in Cloudflare's services |
 
 Past the Workers AI daily allowance, questions fail until midnight UTC and the chat falls back to
