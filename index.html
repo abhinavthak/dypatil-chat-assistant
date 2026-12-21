@@ -223,6 +223,8 @@
   .topics .chip:hover { background: var(--brand-tint); }
   .topics .chip span { flex: 1; }
   .topics .chip svg:first-child { width: 32px; height: 32px; padding: 7px; border-radius: 10px; background: var(--brand-tint); }
+  .topics .chip small { display: block; font-size: 12px; font-weight: 400; color: var(--ink-2); margin-top: 1px; }
+  .programs .chip { padding: 9px 14px; }
   .topics .chip svg:last-child { width: 16px; height: 16px; color: #a58c92; }
   .composer { padding: 12px 14px 10px; background: #fff; border-top: 1px solid #efe8ea; }
   .composer form { gap: 0; height: 50px; background: #f5f2f3; border: 1px solid transparent; border-radius: 25px; padding: 0 5px 0 18px; transition: background .15s, border-color .15s, box-shadow .15s; }
@@ -279,7 +281,11 @@
   <label>Page
     <select id="pageSel">
       <option value="BCA">Online BCA</option>
+      <option value="BBA">Online BBA</option>
       <option value="MBA">Online MBA</option>
+      <option value="MCA">Online MCA</option>
+      <option value="MBAP">Online MBA Plus</option>
+      <option value="BBAP">Online BBA Plus</option>
     </select>
   </label>
   <label><input type="checkbox" id="onlineT" checked><span class="toggle"></span>Counsellors online</label>
@@ -305,9 +311,9 @@
 <main class="content">
   <div>
     <h2 id="aboutTitle">About the Online BCA Program</h2>
-    <p>The curriculum builds a solid computing foundation and then extends into high-impact domains such as full-stack development, AI, and cloud. What sets this BCA apart is the collaboration with PwC Academy, giving students industry exposure through PwC Academy-certified learning modules.</p>
+    <p id="aboutText"></p>
     <div class="facts">
-      <div class="fact">Duration<b>3 years</b></div>
+      <div class="fact">Duration<b id="factYears">3 years</b></div>
       <div class="fact">Total fee<b id="factFee">₹1,32,000</b></div>
       <div class="fact">Approvals<b>UGC · NAAC A++</b></div>
     </div>
@@ -339,10 +345,11 @@
   </div>
   <div class="menu" id="menu" hidden>
     <button data-act="restart"><span data-icon="refresh"></span>Start over</button>
+    <button data-act="program"><span data-icon="book"></span>Change programme</button>
     <button data-act="counsellor"><span data-icon="headset"></span>Talk to a counsellor</button>
     <button data-act="whatsapp"><span data-icon="wa"></span>Continue on WhatsApp</button>
   </div>
-  <div class="progress" id="progress" role="progressbar" aria-label="Getting started" aria-valuemin="1" aria-valuemax="4"><i></i><i></i><i></i><i></i></div>
+  <div class="progress" id="progress" role="progressbar" aria-label="Getting started" aria-valuemin="1" aria-valuemax="5"><i></i><i></i><i></i><i></i><i></i></div>
   <div class="stream" id="stream" aria-live="polite"></div>
   <div class="composer">
     <form id="composer"><span class="cc" aria-hidden="true">+91</span><span class="otp-boxes" id="otpBoxes" aria-hidden="true"><i></i><i></i><i></i><i></i></span><input id="msg" placeholder="Ask a question…" autocomplete="off" aria-label="Message"><button class="send" aria-label="Send"><span data-icon="send"></span></button></form>
@@ -368,6 +375,7 @@ const I = {
   rupee: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5" fill="currentColor" fill-opacity=".16"/><path d="M8.5 7.5h7M8.5 10.5h7M11 7.5c2.5 0 3 3 0 4.5H8.5l5 5"/></svg>',
   check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity=".16"/><path d="m8 12.3 2.7 2.7L16 9.5"/></svg>',
   alert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity=".16"/><path d="M12 7.5v5.5M12 16.5v.1"/></svg>',
+  code: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M13.500 5l-3 14"/></svg>',
   book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5.5C6.5 4 9.5 4 12 6c2.5-2 5.5-2 8-.5V19c-2.5-1.5-5.5-1.5-8 .5-2.5-2-5.5-2-8-.5Z" fill="currentColor" fill-opacity=".16"/><path d="M12 6v13.5"/></svg>',
   award: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><circle cx="12" cy="9" r="5.5" fill="currentColor" fill-opacity=".16"/><path d="m8.5 13.5-1.5 7 5-2.5 5 2.5-1.5-7"/></svg>',
   brief: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2.5" fill="currentColor" fill-opacity=".16"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 12.5h18"/></svg>',
@@ -387,21 +395,60 @@ I.avatarStill = avatar('still'); I.avatarFace = avatar('face'); I.avatarBody = a
 function hydrateIcons(root = document) { root.querySelectorAll('[data-icon]').forEach(el => { if (!el.dataset.done) { el.innerHTML = I[el.dataset.icon] || ''; el.dataset.done = 1; } }); }
 hydrateIcons();
 
-/* ---------------- Programme data (from the live BCA page) ---------------- */
+/* ---------------- Programme data (from the live programme pages) ---------------- */
+// Facts read from each programme page on dypatiledu.com, 21 Dec 2026
+const UG = { needs10: 40, needs12: 40, needsDiploma: 50 };
+const PG = { ...UG, needsGrad: 40 };
+const BBA1 = [['Principles of Management - I', 3], ['Principles of Micro Economics', 3], ['Business Accounting – I', 3], ['Business Communication', 3], ['Computer Fundamentals', 3]];
+const BBA_SEMS = { 2: 'Organizational Behavior, Principles of Macro Economics and Basic Accounts - II', 3: 'Human Resource Management, Marketing Management and Legal Aspects of Business', 4: 'Entrepreneurship Development, Project Management and Small Business Management' };
+const MBA1 = [['Organizational Behaviour', 3], ['Principle of Accounting', 3], ['Managerial Economics', 3], ['Principles of Management', 3], ['Quantitative Techniques', 3], ['AI & Data-Driven Decision Making (elective)', 2], ['Business Law & AI Governance (elective)', 2], ['Business Communication & Executive Presence (elective)', 2]];
+const MBA_SEMS = { 2: 'Human Resource Management, Strategic Management and Financial Management', 3: 'International Business, Research Methodology and Project Management' };
 const PROGRAMS = {
   BCA: {
-    name: 'Online BCA', long: 'Online BCA (Bachelor of Computer Applications)', duration: '3 years · 6 semesters',
-    fee: { sem: '₹22,000', year: '₹44,000', total: '₹1,32,000' },
-    hero: 'Data-Driven Decision-Making Module by PwC Academy',
-    elig: { needs12: 40, needsDiploma: 50, needs10: 40 },
+    name: 'Online BCA', short: 'BCA', long: 'Online BCA (Bachelor of Computer Applications)', path: '/online-bca', years: 3, icon: 'code',
+    fee: { sem: '₹22,000', year: '₹44,000', total: '₹1,32,000', processing: '₹1,100' },
+    hero: 'Data-Driven Decision-Making Module by PwC Academy', about: 'It starts with programming basics and moves into full-stack, AI and cloud.',
+    elig: UG, pwc: true, worth: true, tools: true,
     sem1: [['C Programming', 3], ['Fundamentals of Computer System', 3], ['Media and Entertainment-I', 3], ['Principles of Marketing', 3], ['Office Automation-I', 3], ['English I', 2], ['Constitution of India', 2], ['Indian Contribution to Computational Science', 2]],
+    sems: { 2: 'Data Structures, Computer Organization and Architecture, and Mathematics for Computer Applications', 3: 'Database System Management, Object Oriented Programming – Java, and Discrete Mathematics', 4: 'Computer Networks, Operating System, and Theory of Automata', 5: 'Software Engineering, Design and Analysis of Algorithm, and Ecommerce', 6: 'Artificial Intelligence, Machine Learning and Internet of Things' },
     roles: [['Full-Stack Developer', '₹9.2–10.2 LPA'], ['Backend Developer', '₹10.2–11.2 LPA'], ['Software Engineer', '₹8.5–9.4 LPA'], ['Data Analyst', '₹6.5–7.2 LPA']],
   },
+  BBA: {
+    name: 'Online BBA', short: 'BBA', long: 'Online BBA (Bachelor of Business Administration)', path: '/online-bba', years: 3, icon: 'brief',
+    fee: { sem: '₹22,000', year: '₹45,000', total: '₹1,30,000', processing: '₹1,100' },
+    hero: 'Data-Driven Decision-Making Module by PwC Academy', about: 'It covers management, economics and accounting, then a specialisation in the final year.',
+    elig: UG, pwc: true, worth: true, sem1: BBA1, sems: BBA_SEMS,
+    roles: [['Retail Operations Executive', '₹4.8–5.3 LPA'], ['Recruitment Coordinator', '₹4.8–7.3 LPA'], ['Accounts Executive', '₹3.0–6.3 LPA']],
+  },
   MBA: {
-    name: 'Online MBA', long: 'Online MBA (Master of Business Administration)', duration: '2 years · 4 semesters',
-    fee: { sem: '—', year: '—', total: 'Fee data not loaded in prototype' },
-    hero: 'Specialisations in Marketing, Finance, Data Science and more',
-    elig: null, sem1: [], roles: [],
+    name: 'Online MBA', short: 'MBA', long: 'Online MBA (Master of Business Administration)', path: '/online-mba', years: 2, icon: 'brief',
+    fee: { sem: '₹45,000', year: '₹87,500', total: '₹1,75,000', processing: '₹1,500' },
+    hero: 'Specialisations in Marketing, Finance, Data Science and more', about: 'It builds a base in management, finance and strategy, then moves into the specialisation you choose.',
+    elig: PG, pwc: true, worth: true, sem1: MBA1, sems: MBA_SEMS,
+    roles: [['Management Consultant', '₹26.1–28.9 LPA'], ['Business Analyst', '₹9.5–10.6 LPA'], ['Digital Marketing Manager', '₹11.4–12.6 LPA'], ['Marketing Manager', '₹12.6–13.9 LPA']],
+  },
+  MCA: {
+    name: 'Online MCA', short: 'MCA', long: 'Online MCA (Master of Computer Applications)', path: '/online-mca', years: 2, icon: 'code',
+    fee: { sem: '₹35,000', year: '₹70,000', total: '₹1,40,000', processing: '₹1,500' },
+    hero: 'Specialisations in AI, Data Analytics, Cloud and Cyber Security', about: 'It covers Python, data structures and databases, then moves into the specialisation you choose.',
+    elig: { ...PG, maths: true }, pwc: false, worth: true,
+    sem1: [['Python for AI and Data Science', 4], ['Data Structures and Algorithms', 4], ['Database Management Systems', 4], ['Computer Networks and Web Services', 4], ['Developer Tools, Version Control and AI Literacy', 2], ['Mathematical Foundations for Computing', 4]],
+    sems: { 2: 'Object-Oriented Programming with Java, Operating Systems and Cloud Computing, and Software Engineering and DevOps Practices' },
+    roles: [['Software Developer', '₹9.6–10.6 LPA'], ['AI & Machine Learning Engineer', '₹11.4–15.6 LPA'], ['DevOps Engineer', '₹8.6–19.5 LPA']],
+  },
+  MBAP: {
+    name: 'Online MBA Plus', short: 'MBA Plus', long: 'Online MBA Plus', path: '/mba-plus', years: 2, icon: 'brief',
+    fee: { sem: '₹55,000', year: '₹1,07,500', total: '₹2,15,000', processing: '₹1,500' },
+    hero: 'MBA with added industry exposure', about: 'It follows the MBA core, with added live business exposure and career support.',
+    elig: PG, pwc: true, sem1: MBA1, sems: MBA_SEMS,
+    roles: [['Management Consultant', '₹11.1–18.9 LPA'], ['Strategy Manager', '₹7.3–19.2 LPA'], ['Digital Marketing Manager', '₹11.4–12.6 LPA']],
+  },
+  BBAP: {
+    name: 'Online BBA Plus', short: 'BBA Plus', long: 'Online BBA Plus (Bachelor of Business Administration)', path: '/bba-plus', years: 3, icon: 'brief',
+    fee: { sem: '₹27,000', year: '₹55,000', total: '₹1,60,000', processing: '₹1,100' },
+    hero: 'BBA with practical skills and career coaching', about: 'It follows the BBA core, with added practical skills and industry integration.',
+    elig: UG, pwc: true, worth: true, sem1: BBA1, sems: BBA_SEMS,
+    roles: [['Business Development Executive', '₹2.6–9.3 LPA'], ['Operations Manager', '₹6.5–11.1 LPA'], ['Financial Analyst', '₹4.8–12.1 LPA']],
   },
 };
 
@@ -421,7 +468,7 @@ const online = () => $('#onlineT').checked;
 function crm(event, data = {}) {
   const box = $('#crmEv');
   if (box.firstElementChild && box.firstElementChild.style.color) box.innerHTML = '';
-  const payload = { event, program: S.program, page: '/online-' + S.program.toLowerCase(), trigger: S.trigger, ...data };
+  const payload = { event, program: S.program, page: PROGRAMS[$('#pageSel').value].path, trigger: S.trigger, ...data };
   const d = document.createElement('div');
   d.innerHTML = '<em>' + new Date().toLocaleTimeString() + '</em> ' + JSON.stringify(payload, null, 1).replace(/</g, '&lt;');
   box.prepend(d);
@@ -468,7 +515,8 @@ function chips(list) {
 }
 function menuChips(exclude) {
   const all = [['Fees & EMI', topicFees, 'rupee'], ['Am I eligible?', topicElig, 'check'], ['Syllabus', topicSyllabus, 'book'],
-    ['PwC & certifications', topicCerts, 'award'], ['Careers & salary', topicCareers, 'brief'], ['Documents needed', topicDocs, 'doc'], ['Talk to a counsellor', topicCounsellor, 'headset']];
+    ['PwC & certifications', topicCerts, 'award'], ['Careers & salary', topicCareers, 'brief'], ['Documents needed', topicDocs, 'doc'], ['Change programme', changeProgram, 'refresh'], ['Talk to a counsellor', topicCounsellor, 'headset']].filter(c => c[1] !== topicCerts || P().pwc);
+  if (!P().pwc) all.splice(3, 0, ['Included certifications', topicCerts, 'award']);
   if (!exclude) { const w = chips(all); w.classList.add('topics'); w.querySelectorAll('.chip').forEach(b => b.insertAdjacentHTML('beforeend', I.dot)); return scroll(); }
   const counsellor = all[all.length - 1];
   chips(all.filter(c => c[1] !== exclude && c !== counsellor).slice(0, 3).concat(exclude === topicCounsellor ? [] : [counsellor]));
@@ -491,9 +539,10 @@ const first = () => S.lead.name.split(' ')[0];
 /* ---------------- Progressive intro: one question at a time in the chat ---------------- */
 const ASK = {
   name: { n: 1, ph: 'Type your name', mode: 'text', ac: 'name' },
-  phone: { n: 2, ph: 'Mobile number', mode: 'tel', ac: 'tel-national' },
-  otp: { n: 3, ph: '4-digit code', mode: 'numeric', ac: 'one-time-code' },
-  email: { n: 4, ph: 'name@example.com', mode: 'email', ac: 'email' },
+  program: { n: 2, ph: 'Or type a programme', mode: 'text', ac: 'off' },
+  phone: { n: 3, ph: 'Mobile number', mode: 'tel', ac: 'tel-national' },
+  otp: { n: 4, ph: '4-digit code', mode: 'numeric', ac: 'one-time-code' },
+  email: { n: 5, ph: 'name@example.com', mode: 'email', ac: 'email' },
 };
 const QUESTION = /\?|^(what|how|when|why|where|which|can|is|are|do|does|tell)\b|\b(fees?|emi|cost|eligib\w*|syllabus|admissions?|salary|placements?|documents?|counsell?or|certificat\w*|ugc|naac)\b/i;
 let otpTimer;
@@ -523,9 +572,52 @@ function setAsk(step) {
 }
 async function startIntro() {
   setAsk('name'); $('#msg').focus(); crm('intro_started');
-  welcome('Hi there!', `Ask me about fees, eligibility and admission for ${esc(P().name)}.`);
+  welcome('Hi there!', 'Ask me about fees, eligibility and admission for any online programme.');
   await bot('<p>I’m your D Y Patil Online admissions assistant. First, what’s your name?</p>', { delay: 500 });
 }
+/* ---------------- Programme choice ---------------- */
+// Reads a programme out of typed text. Returns null if none, or if more than one is named.
+function detectProgram(v) {
+  const t = v.toLowerCase().replace(/[.’']/g, ''), hits = new Set();
+  const rest = t.replace(/\b(mba|bba)\s*(?:plus\b|\+)/g, (_, k) => { hits.add(k === 'mba' ? 'MBAP' : 'BBAP'); return ' '; });
+  [['MBA', /\bmba\b|master(s)? (of|in) business/], ['BBA', /\bbba\b|bachelor(s)? (of|in) business/], ['MCA', /\bmca\b|master(s)? (of|in) computer/], ['BCA', /\bbca\b|bachelor(s)? (of|in) computer/]].forEach(([k, re]) => re.test(rest) && hits.add(k));
+  return hits.size === 1 ? [...hits][0] : null;
+}
+function setProgram(k, how) {
+  const from = S.program; S.picked = true;
+  if (k !== from) { S.program = k; S.eligible = S.qual = S.pct12 = null; S.pct10ok = null; }
+  crm('program_selected', { selected: P().name, previous: from === k ? null : PROGRAMS[from].name, how, lead_id: S.lead ? S.lead.id : null });
+  if (!S.handoff) $('#onlineT').onchange();
+}
+// The programme whose page the visitor is on comes first.
+function programList(onPick, unsure) {
+  const here = $('#pageSel').value;
+  const w = chips([here, ...Object.keys(PROGRAMS).filter(k => k !== here)].map(k => [PROGRAMS[k].name, () => onPick(k), PROGRAMS[k].icon]).concat(unsure ? [['I’m not sure yet', unsure, 'headset']] : []));
+  w.classList.add('topics', 'programs');
+  w.querySelectorAll('.chip').forEach((b, i) => {
+    const k = [here, ...Object.keys(PROGRAMS).filter(x => x !== here)][i], p = PROGRAMS[k];
+    b.querySelector('span').insertAdjacentHTML('beforeend', `<small>${p ? `${p.years} years · ${p.fee.total}${k === here ? ' · This page' : ''}` : 'Start here and switch any time'}</small>`);
+    b.insertAdjacentHTML('beforeend', I.dot);
+  });
+  scroll();
+}
+async function askProgram(lead) {
+  setAsk('program'); const st = S;
+  await bot(`<p>${lead} Which programme are you interested in?</p>`);
+  stepChips(st, 'program');
+}
+async function changeProgram() {
+  const st = S;
+  await bot('<p>Sure. Which programme would you like to look at?</p>');
+  if (S === st) programList(k => switchProgram(k, 'list'));
+}
+async function switchProgram(k, how, next) {
+  setProgram(k, how);
+  if (S.handoff) return bot(`<p>Got it, I’ve updated your enquiry to <b>${esc(P().name)}</b>. What would you like to know?</p>`, { human: true });
+  await bot(`<p>We’re now looking at <b>${esc(P().name)}</b>. ${next ? '' : 'What would you like to know?'}</p>`);
+  next ? next() : menuChips();
+}
+
 async function askPhone(lead) {
   setAsk('phone');
   await bot(`<p>${lead} What’s your mobile number? I’ll text a 4-digit code to verify it.</p><p class="note">By sharing it you agree to the privacy policy and to be contacted on WhatsApp, SMS or call about admissions.</p>`);
@@ -533,6 +625,7 @@ async function askPhone(lead) {
 // Buttons that go with a step. Skipped if the chat was reset or moved on while the bot was typing.
 function stepChips(st, step) {
   if (S !== st || S.ask !== step) return;
+  if (step === 'program') programList(k => { setProgram(k, 'list'); askPhone(`${P().name}, great choice.`); }, () => { crm('program_undecided'); askPhone(`No problem. I’ll start with ${P().name}, and you can switch any time.`); });
   if (step === 'otp') chips([['Resend code', () => { crm('otp_resent', { phone: maskPhone(S.draft.phone) }); askOtp('Sent again. Enter the new code below.'); }, 'refresh'], ['Change number', () => askPhone('No problem.'), 'phone']]);
   if (step === 'email') chips([['Skip', () => { crm('email_skipped', { lead_id: S.lead.id }); finishIntro('No problem.'); }]]);
 }
@@ -550,24 +643,37 @@ async function finishIntro(text) {
 }
 async function answerIntro(v) {
   const step = S.ask;
+  const named = step === 'otp' || step === 'email' ? null : detectProgram(v);
+  if (named && (step === 'program' || QUESTION.test(v))) setProgram(named, 'typed');
+  if (step === 'program' && named) {
+    const hit = QUESTION.test(v) && RULES.find(([re]) => re.test(v));
+    if (hit) { S.after = hit[1]; crm('question_during_intro', { text: v, step }); }
+    return askPhone(hit ? `${P().name}, noted. I’ll answer that as soon as we’re set up.` : `${P().name}, great choice.`);
+  }
+  if (step === 'program' && !QUESTION.test(v)) {
+    const st = S;
+    await bot('<p>I didn’t recognise that programme. Please pick one from the list.</p>');
+    return stepChips(st, 'program');
+  }
   if (step === 'name' || QUESTION.test(v)) {
     if (QUESTION.test(v)) {
       const hit = RULES.find(([re]) => re.test(v));
       S.after = hit ? hit[1] : () => unanswered(v);
       crm('question_during_intro', { text: v, step });
       const st = S;
-      await bot(`<p>Good question, I’ll answer it as soon as we’re set up. ${{ name: 'What’s your name?', phone: 'What’s your mobile number?', otp: 'What’s the 4-digit code?', email: 'What’s your email, or tap Skip?' }[step]}</p>`);
+      await bot(`<p>Good question, I’ll answer it as soon as we’re set up. ${{ name: 'What’s your name?', program: 'Which programme are you interested in?', phone: 'What’s your mobile number?', otp: 'What’s the 4-digit code?', email: 'What’s your email, or tap Skip?' }[step]}</p>`);
       return stepChips(st, step);
     }
     const name = v.replace(/^(hi|hello|hey)[,!. ]+/i, '').replace(/^(my name is|i am|i['’]?m|this is)\s+/i, '').replace(/[.!]+$/, '').trim();
     if (!/^[\p{L}\p{M}][\p{L}\p{M} .'’-]{1,49}$/u.test(name) || /^(hi|hello|hey|yes|no|ok|okay)$/i.test(name)) return bot('<p>Sorry, I didn’t catch that. What name should I use?</p>');
     S.draft.name = name; crm('intro_answer', { name });
-    return askPhone(`Nice to meet you, ${esc(name.split(' ')[0])}!`);
+    const hi = `Nice to meet you, ${esc(name.split(' ')[0])}!`;
+    return S.picked ? askPhone(hi) : askProgram(hi);
   }
   if (step === 'phone') {
     const d = v.replace(/\D/g, '').replace(/^(?:91|0)(?=\d{10}$)/, '');
     if (!/^[6-9]\d{9}$/.test(d)) return bot('<p>That doesn’t look like a valid Indian mobile number. Please send all 10 digits, for example 98765 43210.</p>');
-    S.draft.phone = d; crm('otp_sent', { name: S.draft.name, phone: maskPhone(d) });
+    S.draft.phone = d; crm('otp_sent', { name: S.draft.name, program_name: P().name, phone: maskPhone(d) });
     return askOtp(`Thanks! I’ve sent a code to <b>+91&nbsp;${d}</b>. Enter it below.`);
   }
   if (step === 'otp') {
@@ -592,12 +698,11 @@ async function answerIntro(v) {
 /* ---------------- Topics ---------------- */
 async function topicFees() {
   track('fees');
-  if (!P().elig) return notLoaded();
   const f = P().fee;
-  await bot('<p>Here’s the full fee for ' + esc(P().name) + '. No hidden application charges are listed on the page.</p>');
+  await bot('<p>Here’s the full fee for ' + esc(P().name) + ':</p>');
   card(`<div class="card-h"><span class="ic">${I.rupee}</span>Fee breakdown</div>
-    <div class="card-b"><div class="kv"><span>Per semester</span><b>${f.sem}</b><span>Per year</span><b>${f.year}</b><span class="total">Total (3 years)</span><b class="total">${f.total}</b></div>
-    <p class="note">* As listed on the programme page. Other fees, if any, are confirmed by the admissions team.</p>
+    <div class="card-b"><div class="kv"><span>Per semester</span><b>${f.sem}</b><span>Per year</span><b>${f.year}</b><span class="total">Total (${P().years} years)</span><b class="total">${f.total}</b></div>
+    <p class="note">As listed on the programme page. Charged separately: ${f.processing} admission processing fee (Indian students), ₹4,000 degree certificate or convocation fee, and ₹300 per subject for any backlog exam.</p>
     <p style="margin-top:10px"><span class="pill">${I.check}No-cost EMI available</span></p></div>
     <div class="card-f"><button class="cta" data-lead="emi">${I.wa}Get my EMI plan on WhatsApp</button></div>`).querySelector('[data-lead]').onclick = e => { me('Get my EMI plan on WhatsApp'); sendAsset('emi_plan'); };
   chips([['Am I eligible?', topicElig, 'check'], ['What will I study?', topicSyllabus, 'book'], ['Talk to a counsellor', topicCounsellor, 'headset']]);
@@ -605,10 +710,34 @@ async function topicFees() {
 
 async function topicElig() {
   track('eligibility');
-  if (!P().elig) return notLoaded();
   if (S.eligible !== null) return eligResult();
+  if (P().elig.needsGrad) {
+    await bot(`<p>${esc(P().name)} is a master’s programme, so you need a bachelor’s degree. Where are you now?</p>`);
+    return chips([['I’m a graduate', () => qGrad()], ['Final year of my degree', () => qFinal()], ['12th or diploma only', async () => { S.qual = '12th or diploma'; await decide(false, null); }]]);
+  }
   await bot('<p>Let’s check in 3 quick taps. What’s your highest qualification?</p>');
   chips([['12th pass', () => q12('12th')], ['Diploma (3-year)', () => q12('Diploma')], ['Graduate', () => q12('Graduate')], ['Studying in 12th', () => q12('Studying in 12th')]]);
+}
+async function qFinal() {
+  S.qual = 'Final-year student'; crm('eligibility_answer', { qualification: S.qual });
+  await bot('<p>You’ll need at least <b>40% in your bachelor’s degree</b>, so your final result matters. A counsellor can confirm whether you can apply before it’s out.</p>');
+  chips([['Ask a counsellor', topicCounsellor, 'headset'], ['Fees & EMI', topicFees, 'rupee'], ['Syllabus', topicSyllabus, 'book']]);
+}
+async function qGrad() {
+  S.qual = 'Graduate'; crm('eligibility_answer', { qualification: S.qual });
+  if (P().elig.maths) {
+    await bot('<p>Was your degree a BCA or in computer science, or did you study Maths in 12th or graduation?</p>');
+    return chips([['Yes, one of these', () => gradMarks()], ['No', () => decide(false, null)]]);
+  }
+  return gradMarks();
+}
+async function gradMarks() {
+  await bot('<p>What was your percentage in graduation?</p>');
+  chips([['Below 40%', 35], ['40–50%', 45], ['50–60%', 55], ['Above 60%', 70]].map(([t, v]) => [t, async () => {
+    S.pct12 = t; crm('eligibility_answer', { percentage_band: t });
+    await bot('<p>And did you score at least 40% in 10th, and 40% in 12th (or 50% in a 3-year diploma)?</p>');
+    chips([['Yes', () => decide(v >= 40, true)], ['No', () => decide(v >= 40, false)], ['Not sure', () => decide(v >= 40, null)]]);
+  }]));
 }
 async function q12(qual) {
   S.qual = qual; crm('eligibility_answer', { qualification: qual });
@@ -640,8 +769,8 @@ async function eligResult() {
     await bot('<p>Good news!</p>');
     const c = card(`<div class="card-h"><span class="ic">${I.check}</span>You’re eligible for ${esc(P().name)}</div>
       <div class="card-b"><ul class="list">
-        <li>${I.check}<span><b>${esc(S.qual)}</b> · ${esc(S.pct12 || '')} meets the ${S.qual === 'Diploma' ? e.needsDiploma : e.needs12}% minimum</span></li>
-        <li>${I.check}<span>${S.pct10ok === null ? 'Keep your 10th marksheet handy: 40% is the minimum' : '10th: 40% or more'}</span></li>
+        <li>${I.check}<span><b>${esc(S.qual)}</b> · ${esc(S.pct12 || '')} meets the ${e.needsGrad || (S.qual === 'Diploma' ? e.needsDiploma : e.needs12)}% minimum</span></li>
+        <li>${I.check}<span>${S.pct10ok === null ? (e.needsGrad ? 'Keep your 10th and 12th marksheets handy: 40% is the minimum' : 'Keep your 10th marksheet handy: 40% is the minimum') : (e.needsGrad ? '10th and 12th marks meet the minimum' : '10th: 40% or more')}</span></li>
         <li>${I.clock}<span>Admissions are open now for the current session</span></li></ul></div>
       <div class="card-f"><button class="cta" data-a="apply">${I.check}Reserve my seat</button><button class="cta ghost" data-a="docs">Documents needed</button></div>`);
     c.querySelector('[data-a=apply]').onclick = () => { me('Reserve my seat'); applyNow(); };
@@ -649,56 +778,57 @@ async function eligResult() {
   } else {
     await bot('<p>Thanks for checking. Based on what you shared, you don’t meet the standard minimum yet.</p>');
     card(`<div class="card-h"><span class="ic">${I.alert}</span>Not eligible on standard criteria</div>
-      <div class="card-b"><p>BCA needs 40% in 10th and either 40% in 12th or 50% in a 3-year diploma.</p>
+      <div class="card-b"><p>${esc(P().name)} needs ${e.needsGrad ? '40% in a bachelor’s degree, 40% in 10th' : '40% in 10th'} and either 40% in 12th or 50% in a 3-year diploma.${e.maths ? ' It also needs a BCA or computer science degree, or Maths in 12th or graduation.' : ''}</p>
       <p>A counsellor can check whether a re-appear result, an improvement exam or another programme works for you.</p></div>
       <div class="card-f"><button class="cta" data-a="c">${I.headset}Ask a counsellor</button></div>`).querySelector('[data-a=c]').onclick = () => { me('Ask a counsellor'); topicCounsellor(); };
+    if (e.needsGrad && S.qual !== 'Graduate') chips([['Look at bachelor’s programmes', changeProgram, 'book']]);
   }
 }
 
 async function topicSyllabus() {
   track('syllabus');
-  if (!P().elig) return notLoaded();
-  await bot('<p>Here’s what you study. It starts with programming basics and moves into full-stack, AI and cloud.</p>');
+  await bot('<p>Here’s what you study. ' + esc(P().about) + '</p>');
   const c = card(`<div class="card-h"><span class="ic">${I.book}</span>${esc(P().name)} curriculum</div>
-    <div class="card-b"><div class="sem-tabs">${[1, 2, 3, 4, 5, 6].map(n => `<button data-s="${n}" class="${n === 1 ? 'on' : ''}">Sem ${n}</button>`).join('')}</div><div class="sem-body"></div></div>
+    <div class="card-b"><div class="sem-tabs">${Array.from({ length: P().years * 2 }, (_, k) => k + 1).map(n => `<button data-s="${n}" class="${n === 1 ? 'on' : ''}">Sem ${n}</button>`).join('')}</div><div class="sem-body"></div></div>
     <div class="card-f"><button class="cta" data-a="b">${I.doc}Get full syllabus PDF</button></div>`);
-  const body = c.querySelector('.sem-body');
+  const body = c.querySelector('.sem-body'), prog = P();
   const show = n => {
     c.querySelectorAll('.sem-tabs button').forEach(b => b.classList.toggle('on', +b.dataset.s === n));
-    body.innerHTML = n === 1 ? '<ul class="list">' + P().sem1.map(([s, cr]) => `<li>${I.dot}<span>${esc(s)} · <b>${cr} credits</b></span></li>`).join('') + '</ul>'
-      : `<div class="locked">${I.lock}<span>Semester ${n} covers Java, Python, data structures, databases, networks, AI/ML and cloud. The full subject list is in the syllabus PDF.</span></div>`;
+    body.innerHTML = n === 1 ? '<ul class="list">' + prog.sem1.map(([s, cr]) => `<li>${I.dot}<span>${esc(s)} · <b>${cr} credits</b></span></li>`).join('') + '</ul>'
+      : `<div class="locked">${I.lock}<span>${prog.sems[n] ? `Semester ${n} includes ${esc(prog.sems[n])}.` : `Semester ${n} subjects depend on the specialisation you choose.`} The full subject list is in the syllabus PDF.</span></div>`;
   };
   c.querySelectorAll('.sem-tabs button').forEach(b => b.onclick = () => { show(+b.dataset.s); crm('syllabus_tab', { semester: +b.dataset.s }); });
   show(1);
   c.querySelector('[data-a=b]').onclick = () => { me('Get full syllabus PDF'); sendAsset('syllabus_pdf'); };
-  chips([['Can I do it without Maths in 12th?', faqMaths], ['PwC & certifications', topicCerts, 'award'], ['Fees & EMI', topicFees, 'rupee']]);
+  chips([['Do I need Maths?', faqMaths], ['Included certifications', topicCerts, 'award'], ['Fees & EMI', topicFees, 'rupee']]);
 }
 async function faqMaths() {
   track('faq_no_maths');
+  if (P().elig.maths) await bot('<p>If you have a BCA or a computer science degree, no. With another bachelor’s degree, you need Maths in 12th or in graduation.</p>');
+  else if (P().short !== 'BCA') await bot('<p>The eligibility on the page is based on marks, not subjects, so Maths isn’t listed as a requirement. Your counsellor will confirm this for your board.</p>');
+  else
   await bot('<p>The eligibility on the page is based on marks (40% in 12th), not on subjects, so Maths in 12th isn’t listed as a requirement. The course is beginner-friendly and starts with C programming and computer fundamentals.</p><p>Your counsellor will confirm this for your board.</p>');
   chips([['Am I eligible?', topicElig, 'check'], ['Talk to a counsellor', topicCounsellor, 'headset']]);
 }
 
 async function topicCerts() {
   track('certifications');
-  if (!P().elig) return notLoaded();
   await bot('<p>On top of the degree, you get industry certifications at no extra cost:</p>');
   card(`<div class="card-h"><span class="ic">${I.award}</span>Included certifications</div>
-    <div class="card-b"><ul class="list">
+    <div class="card-b"><ul class="list">${P().pwc ? `
       <li>${I.check}<span><b>PwC Academy module</b> in Semester 1: data-driven decision-making, a live masterclass and an e-certificate</span></li>
-      <li>${I.check}<span><b>PwC Academy immersion</b>: a 1-day onsite case study in Mumbai for eligible students</span></li>
-      <li>${I.check}<span><b>Grant Thornton Bharat</b>: GenAI, AI Professional Mastery and Cybersecurity, up to 8 certificates (worth ₹58,000)</span></li>
-      <li>${I.check}<span><b>Power BI, Tableau, Advanced Excel</b>: 50+ hours</span></li></ul></div>`);
+      <li>${I.check}<span><b>PwC Academy immersion</b>: a 1-day onsite case study in Mumbai for eligible students</span></li>` : ''}
+      <li>${I.check}<span><b>Grant Thornton Bharat</b>: GenAI, AI Professional Mastery and Cybersecurity, up to 8 certificates${P().worth ? ' (worth ₹58,000)' : ''}</span></li>
+      ${P().tools ? `<li>${I.check}<span><b>Power BI, Tableau, Advanced Excel</b>: 50+ hours</span></li>` : ''}</ul></div>`);
   chips([['Careers & salary', topicCareers, 'brief'], ['Fees & EMI', topicFees, 'rupee'], ['Am I eligible?', topicElig, 'check']]);
 }
 
 async function topicCareers() {
   track('careers');
-  if (!P().elig) return notLoaded();
-  await bot('<p>Typical roles BCA graduates move into, with indicative salary ranges:</p>');
+  await bot('<p>Typical roles ' + esc(P().short) + ' graduates move into, with indicative salary ranges:</p>');
   card(`<div class="card-h"><span class="ic">${I.brief}</span>Career outcomes</div>
     <div class="card-b"><div class="roles">${P().roles.map(([r, s]) => `<div class="role"><b>${esc(r)}</b>${s}</div>`).join('')}</div>
-    <p class="note">Indicative ranges as shown on the programme page (source: AmbitionBox). Not guaranteed packages.</p></div>`);
+    <p class="note">Indicative ranges as shown on the programme page${P().short === 'BCA' ? ' (source: AmbitionBox)' : ''}. Not guaranteed packages.</p></div>`);
   chips([['Can I study while working?', faqWorking], ['Syllabus', topicSyllabus, 'book'], ['Am I eligible?', topicElig, 'check']]);
 }
 async function faqWorking() {
@@ -712,7 +842,8 @@ async function topicDocs() {
   await bot('<p>Keep these ready. Scans or phone photos work for the application:</p>');
   card(`<div class="card-h"><span class="ic">${I.doc}</span>Documents checklist</div>
     <div class="card-b"><ul class="list">
-      <li>${I.dot}<span>10th and 12th marksheets (diploma marksheet if applicable)</span></li>
+      <li>${I.dot}<span>10th and 12th marksheets (diploma marksheet if applicable)</span></li>${P().elig.needsGrad ? `
+      <li>${I.dot}<span>Graduation marksheets</span></li>` : ''}
       <li>${I.dot}<span>Government ID: Aadhaar, passport, PAN or driving licence</span></li>
       <li>${I.dot}<span>Passport-size colour photo and a scanned signature</span></li>
       <li>${I.dot}<span>Name-change proof, only if your name changed</span></li></ul></div>
@@ -723,11 +854,6 @@ async function topicApprovals() {
   track('approvals');
   await bot('<p>D Y Patil University is <b>UGC-entitled</b> for online degrees, <b>NAAC A++</b> accredited and <b>AICTE</b> approved, so the degree is valid for jobs, higher studies and government exams.</p>');
   menuChips(topicApprovals);
-}
-
-async function notLoaded() {
-  await bot('<p>I don’t have verified details for this programme in the prototype yet, so I won’t guess. A counsellor can answer this.</p>');
-  chips([['Talk to a counsellor', topicCounsellor, 'headset']]);
 }
 
 /* ---------------- Apply / lead capture ---------------- */
@@ -774,7 +900,7 @@ async function topicCounsellor() {
 async function goWhatsApp() {
   crm('moved_to_whatsapp', { lead_id: S.lead && S.lead.id });
   await bot('<p>Opening WhatsApp. The chat continues there with the same counsellor team, and your history comes along.</p>');
-  card(`<div class="card-b" style="display:flex;gap:10px;align-items:center"><span style="flex:1;color:var(--ink-2)">wa.me link with a pre-filled message: “BCA, ref ${S.lead ? S.lead.id : 'new'}”</span><button class="cta wa">${I.wa}Open</button></div>`);
+  card(`<div class="card-b" style="display:flex;gap:10px;align-items:center"><span style="flex:1;color:var(--ink-2)">wa.me link with a pre-filled message: “${esc(P().short)}, ref ${S.lead ? S.lead.id : 'new'}”</span><button class="cta wa">${I.wa}Open</button></div>`);
 }
 
 /* ---------------- Free text ---------------- */
@@ -798,7 +924,10 @@ $('#composer').onsubmit = async e => {
   clearTimeout(otpTimer); $('#msg').value = ''; drawOtp(); me(S.ask === 'otp' && /^[\d\s]+$/.test(v) ? '••••' : v);
   if (S.ask) return answerIntro(v);
   if (S.handoff) { crm('message_to_counsellor', { text: v }); return bot('<p>Sure, let me check that for you.</p>', { human: true, delay: 1600 }); }
-  const hit = RULES.find(([re]) => re.test(v));
+  const hit = RULES.find(([re]) => re.test(v)), k = detectProgram(v);
+  if (/(change|switch|other|another|different|all|list|which)\b.*(program|course|degree)/i.test(v) && !k) return changeProgram();
+  if (k && k !== S.program) return switchProgram(k, 'typed', hit && hit[1]);
+  if (k && !hit) return switchProgram(k, 'typed');
   if (hit) return hit[1]();
   return unanswered(v);
 };
@@ -829,7 +958,8 @@ $('#sizeBtn').onclick = e => { const big = $('#panel').classList.toggle('big'); 
 $('#menuBtn').onclick = () => $('#menu').hidden = !$('#menu').hidden;
 $('#menu').onclick = e => {
   const a = e.target.closest('button'); if (!a) return; $('#menu').hidden = true;
-  if (a.dataset.act === 'restart') { stream.innerHTML = ''; const lead = S.lead; S = freshState(); S.lead = lead; setAsk(null); openChat('restart'); }
+  if (a.dataset.act === 'restart') { stream.innerHTML = ''; const { lead, program, picked } = S; S = freshState(); Object.assign(S, { lead, program, picked }); setAsk(null); openChat('restart'); }
+  if (a.dataset.act === 'program') { me('Change programme'); changeProgram(); }
   if (a.dataset.act === 'counsellor') { me('Talk to a counsellor'); topicCounsellor(); }
   if (a.dataset.act === 'whatsapp') { me('Continue on WhatsApp'); goWhatsApp(); }
 };
@@ -840,13 +970,13 @@ $('#onlineT').onchange = () => { if (!S.handoff) $('#status').innerHTML = `<i cl
 function applyPage() {
   const p = P();
   $('#heroTitle').textContent = p.long; $('#heroTag').textContent = p.hero; $('#aboutTitle').textContent = 'About the ' + p.name + ' Program';
-  $('#factFee').textContent = p.elig ? p.fee.total : 'See page'; $('#onlineT').onchange();
+  $('#factFee').textContent = p.fee.total; $('#factYears').textContent = p.years + ' years'; $('#aboutText').textContent = 'A UGC-entitled online degree from D Y Patil University. ' + p.about; $('#onlineT').onchange();
   document.title = 'DY Patil ' + p.name + ': admissions assistant prototype';
 }
 function reset() {
   stream.innerHTML = ''; $('#crmEv').innerHTML = '<div style="color:#888">No events yet. Open the chat to start.</div>';
   S = freshState(); setAsk(null); $('#panel').classList.remove('big');
-  if ($('#knownT').checked) { S.lead = { id: 'L-482913', name: 'Riya Sharma', phone: '9876502168' }; S.qual = '12th'; S.pct12 = 'Above 60%'; S.eligible = true; }
+  if ($('#knownT').checked) { S.lead = { id: 'L-482913', name: 'Riya Sharma', phone: '9876502168' }; S.qual = P().elig.needsGrad ? 'Graduate' : '12th'; S.pct12 = 'Above 60%'; S.eligible = true; }
   $('#panel').hidden = true; $('#launcher').hidden = false; $('#onlineT').onchange();
   applyPage(); window.scrollTo(0, 0); scheduleHello();
 }
