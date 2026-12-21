@@ -47,7 +47,8 @@ async function ensureIndex() {
 const idOf = c => createHash('sha1').update(c.url + '\n' + c.section + '\n' + c.text).digest('hex').slice(0, 32);
 
 async function main() {
-  const { chunks } = JSON.parse(await readFile(KB, 'utf8'));
+  // Blog posts are left out: they describe universities in general and crowd out the programme pages.
+  const chunks = JSON.parse(await readFile(KB, 'utf8')).chunks.filter(c => c.kind !== 'blog');
   const full = process.argv.includes('--full');
   let done = new Set();
   if (!full) { try { done = new Set(JSON.parse(await readFile(IDS, 'utf8'))); } catch {} }

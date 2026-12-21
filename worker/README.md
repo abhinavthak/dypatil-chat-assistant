@@ -55,9 +55,7 @@ its built-in topics.
    npx wrangler deploy
    ```
    Wrangler prints the Worker's address, like `https://dypatil-assistant-answers.<you>.workers.dev`.
-6. **Try it** without changing the site: open the chat page with
-   `?api=https://dypatil-assistant-answers.<you>.workers.dev` at the end of its address.
-7. **Make it permanent:** paste the address into `ANSWER_API_URL` near the top of the script in
+6. **Switch it on:** paste the address into `ANSWER_API_URL` near the top of the script in
    `index.html`.
 
 ## Settings (in `wrangler.toml`)

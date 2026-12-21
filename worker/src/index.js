@@ -12,8 +12,8 @@
 
 const DEFAULT_MODEL = '@cf/meta/llama-3.1-8b-instruct-fp8-fast';
 const EMBED_MODEL = '@cf/baai/bge-small-en-v1.5'; // must match scripts/sync-vectors.mjs
-const CANDIDATES = 20;
-const TOP_K = 5;
+const CANDIDATES = 50;
+const TOP_K = 8;
 const MAX_QUESTION = 500;
 
 const PROGRAM_PATHS = { BCA: '/online-bca', BBA: '/online-bba', MBA: '/online-mba', MCA: '/online-mca', MBAP: '/mba-plus', BBAP: '/bba-plus' };
@@ -23,7 +23,7 @@ const STOP = new Set('a an and are as at be by can do does for from has have how
 const words = s => new Set((s.toLowerCase().match(/[a-z0-9]+/g) || []).filter(w => w.length > 2 && !STOP.has(w)));
 
 // Meaning-based search in Vectorize, then a light re-rank: the learner's programme first,
-// programme pages over blog posts, and a small bonus when the question's words are in the heading.
+// and a small bonus when the question's words are in the heading.
 async function search(env, query, program) {
   // bge models find passages better when a short question carries this instruction.
   const emb = await env.AI.run(EMBED_MODEL, { text: ['Represent this sentence for searching relevant passages: ' + query] });
@@ -32,21 +32,31 @@ async function search(env, query, program) {
   const ranked = (res.matches || []).filter(m => m.metadata && m.metadata.text).map(m => {
     const d = m.metadata, path = new URL(d.url).pathname.toLowerCase();
     let s = m.score;
-    if (base && path.startsWith(base)) s += 0.04;
+    if (base && path.startsWith(base)) s += 0.06;
     else if (base && Object.values(PROGRAM_PATHS).some(p => p !== base && path.startsWith(p)) && !q.has(path.split('/')[1].replace(/^online-|-plus$/g, ''))) s -= 0.03;
-    if (d.kind === 'blog') s -= 0.03;
     const head = words(d.title + ' ' + d.section); let hits = 0; q.forEach(w => head.has(w) && hits++);
     s += Math.min(hits, 3) * 0.01;
     return [s, d];
   }).sort((a, b) => b[0] - a[0]);
+  // Blog posts talk about universities in general ("most ask for 45 to 60%"), so only
+  // the site's own programme and admissions pages are used.
+  const pool = ranked.filter(([, d]) => d.kind !== 'blog');
   // At most two passages from one page, so a single long page doesn't crowd out the rest.
   const out = [], perPage = new Map();
-  for (const [, d] of ranked) {
+  for (const [, d] of pool) {
     const n = perPage.get(d.url) || 0; if (n >= 2) continue;
     perPage.set(d.url, n + 1); out.push(d);
     if (out.length === TOP_K) break;
   }
   return out;
+}
+
+/* ---------------- Checks on the answer ---------------- */
+// Every amount and percentage in the answer has to appear in the passages it was given.
+const figures = s => [...s.replace(/(\d),(?=\d)/g, '$1').matchAll(/(\d+(?:\.\d+)?)(\s*%)?/g)].filter(m => m[2] || m[1].length >= 3).map(m => m[1]);
+function figuresHold(answer, passages) {
+  const known = new Set(passages.flatMap(p => [...(p.title + ' ' + p.text).replace(/(\d),(?=\d)/g, '$1').matchAll(/\d+(?:\.\d+)?/g)].map(m => m[0])));
+  return figures(answer).every(n => known.has(n));
 }
 
 /* ---------------- Prompt ---------------- */
@@ -100,6 +110,8 @@ export default {
     const question = String(body.question || '').trim().slice(0, MAX_QUESTION);
     if (!question) return json({ error: 'empty_question' }, 400, c.headers);
     const program = PROGRAM_NAMES[body.program] ? body.program : null;
+    // The site has no page for these programmes, and the model would borrow another programme's facts.
+    if (program && !PROGRAM_PATHS[program]) return json({ answered: false, reason: 'programme_not_on_site' }, 200, c.headers);
     // Earlier turns help with follow-ups like "and for MBA?". Kept short.
     const history = (Array.isArray(body.history) ? body.history : []).slice(-4)
       .filter(t => t && (t.role === 'user' || t.role === 'assistant') && typeof t.text === 'string')
@@ -121,10 +133,15 @@ export default {
       if (!raw || /NO_ANSWER/.test(raw)) return json({ answered: false, reason: 'not_in_site' }, 200, c.headers);
 
       const m = raw.match(/\n?\s*SOURCES?\s*:\s*([[\]\d,\s]*)\.?\s*$/i);
-      const answer = (m ? raw.slice(0, m.index) : raw).trim();
+      const answer = (m ? raw.slice(0, m.index) : raw).replace(/\b(?:according to|based on|as per) passages? \[?\d+\]?,?\s*/gi, '').replace(/\s*\[\d+(?:,\s*\d+)*\]/g, '').trim();
       const used = m ? [...new Set(m[1].split(/[^\d]+/).filter(Boolean).map(Number).filter(n => n >= 1 && n <= passages.length))] : [];
       const sources = [];
       for (const n of used) { const p = passages[n - 1]; if (!sources.some(s => s.url === p.url)) sources.push({ title: p.title, url: p.url }); }
+      // No page to point to, or a figure that isn't on the site: don't show it.
+      if (!answer || !sources.length) return json({ answered: false, reason: 'no_source' }, 200, c.headers);
+      // "The passages don't mention it" is not an answer.
+      if (/passages?\b|\b(?:not|no|isn.t|aren.t|doesn.t|don.t)\b[^.\n]{0,50}\b(?:mention|specified|listed|information)/i.test(answer)) return json({ answered: false, reason: 'not_in_site' }, 200, c.headers);
+      if (!figuresHold(answer, passages)) return json({ answered: false, reason: 'unverified_figure' }, 200, c.headers);
       return json({ answered: true, answer, sources: sources.slice(0, 3) }, 200, c.headers);
     } catch (e) {
       console.error(e);

@@ -21,8 +21,8 @@ MODEL = "@cf/meta/llama-3.1-8b-instruct-fp8-fast"
 # Pages allowed to call the worker, comma-separated.
 ALLOWED_ORIGINS = "https://abhinavthak.github.io"
 
-# Optional: limit how often one visitor can ask. Uncomment to turn on.
-# [[ratelimits]]
-# name = "RATE_LIMITER"
-# namespace_id = "1001"
-# simple = { limit = 20, period = 60 }
+# One visitor can ask 20 questions a minute, so nobody can use up the free daily allowance alone.
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "1001"
+simple = { limit = 20, period = 60 }
