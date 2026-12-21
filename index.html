@@ -475,9 +475,8 @@ const PROGRAMS = {
 // Once the learner's details are in, typed questions go to an open source model (Llama 3.1 8B on
 // Cloudflare Workers AI) that answers only from the dypatiledu.com knowledge base. See worker/README.md.
 // Paste the deployed worker's address here. While it's empty, the bot answers from its built-in topics only.
-// To try a worker without editing this file, open the page with ?api=https://your-worker.workers.dev
-const ANSWER_API_URL = '';
-const ANSWER_API = (new URLSearchParams(location.search).get('api') || ANSWER_API_URL).replace(/\/+$/, '');
+const ANSWER_API_URL = 'https://dypatil-assistant-answers.sms-protect.workers.dev';
+const ANSWER_API = ANSWER_API_URL.replace(/\/+$/, '');
 
 /* ---------------- State ---------------- */
 const $ = s => document.querySelector(s);
@@ -909,6 +908,25 @@ async function topicDocs() {
     <div class="card-f"><button class="cta" data-a="a">${I.check}Start my application</button></div>`).querySelector('[data-a=a]').onclick = () => { me('Start my application'); applyNow(); };
 }
 
+// From dypatiledu.com/examination
+async function faqExams() {
+  track('faq_exams');
+  await bot('<p>Exams are <b>online and proctored</b>, so you can take them from home. You’ll need a stable internet connection, an approved device, a quiet room and a valid ID.</p><p>They’re held at the end of each semester. The exam carries 70 marks and your assignments carry 30.</p>');
+  menuChips(faqExams);
+}
+// From each programme's page. Programmes that aren't here have no clear list on the site.
+const SPECS = {
+  MBA: ['Sales and Marketing', 'Human Resource Management', 'Hospital and Healthcare Management', 'Finance', 'International Business', 'Retail Management', 'Logistics & Supply Chain Management', 'Entrepreneurship Management', 'Event Management', 'Digital Marketing', 'Data Science & Business Analytics'],
+  MCA: ['Applied AI & Modern Computing', 'Cloud Computing', 'Full Stack Development', 'Data Analytics', 'Machine Learning and Artificial Intelligence', 'Cybersecurity'],
+  BBA: ['General', 'Human Resources', 'Hospital Management', 'Investment Banking', 'Logistics and Supply Chain', 'Retail Operations', 'Marketing Management', 'Event Management'],
+};
+async function faqSpecs() {
+  const list = SPECS[S.program];
+  if (!list) return unanswered(`Specialisations in ${P().name}`);
+  track('faq_specialisations');
+  await bot(`<p><b>${esc(P().name)}</b> has ${list.length} specialisations:</p><ul class="ans">${list.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`);
+  menuChips(faqSpecs);
+}
 async function topicApprovals() {
   track('approvals');
   await bot('<p>Yes, it’s a recognised degree. D Y Patil University is <b>UGC-entitled</b> to offer online degrees, <b>NAAC A++</b> accredited and <b>AICTE</b> approved. You can use it for jobs, higher studies and government exams.</p>');
@@ -982,6 +1000,13 @@ $('#composer').onsubmit = async e => {
     const act = ACTIONS.find(([re]) => re.test(v));
     if (act) return act[1]();
     if (k && k !== S.program && justProgram(v)) return switchProgram(k, 'typed');
+    // Eligibility, total fees and approvals use the built-in answers, checked against the site. A model may leave a rule or a charge out.
+    const rule = /refund|cancel|scholar|discount/i.test(v) ? null
+      : /exam/i.test(v) && /online|offline|cent(re|er)|where|home|proctor|conduct|how|kaise|kahan/i.test(v) && !/fee|cost|fail|back ?log|date|when/i.test(v) ? faqExams
+      : /speciali[sz]ation/i.test(v) && /which|what|how many|list|kya|kaun|are there|available|offer|^\W*speciali[sz]ations?\W*$/i.test(v) && !/change|switch|choose|best|salary|job/i.test(v) ? faqSpecs : /math/i.test(v) ? faqMaths : /eligib|percent|%|\bmarks\b|qualif|can i (apply|join)/i.test(v) ? topicElig
+      : /\b(ugc|naac|aicte|valid|recogni[sz]ed|approved|fake)\b/i.test(v) ? topicApprovals
+      : /\b(fees?|costs?|price|kitn[ai])\b/i.test(v) && !/card|upi|net ?banking|late|exam|loan|international|nri|foreign|includ|certificate|convocation|how (can|do) i pay|when/i.test(v) ? topicFees : null;
+    if (rule) return k && k !== S.program ? switchProgram(k, 'typed', rule) : rule();
     return askModel(v, k, hit);
   }
   if (k && k !== S.program) return switchProgram(k, 'typed', hit && hit[1]);
