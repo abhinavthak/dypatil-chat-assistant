@@ -13,7 +13,7 @@
     --brand-tint: #fbeef1;
     --ink: #1f1f23;
     --ink-2: #55565e;
-    --ink-3: #8a8b93;
+    --ink-3: #6b6c75;
     --line: #e6e6ea;
     --bg: #f6f6f8;
     --ok: #1d7a4a;
@@ -79,14 +79,14 @@
     padding: 8px 14px; border-radius: 14px 14px 4px 14px; opacity: 0; pointer-events: none; transition: .2s; }
   .launcher:hover .tip, .launcher:focus-visible .tip { opacity: 1; transform: translate(0, -50%); }
   /* The mascot rests, then waves and tilts its head once every 6s */
-  .launcher .m-arm { transform-origin: 82px 92px; animation: m-wave 6s ease-in-out 1s infinite both; }
-  .launcher .m-head { transform-origin: 50px 66px; animation: m-tilt 6s ease-in-out 1s infinite both; }
-  .launcher .m-eyes { transform-origin: 50px 43px; animation: m-blink 4s 1s infinite; }
-  @keyframes m-wave { 0%, 62%, 100% { transform: translateY(48px) rotate(14deg); } 10% { transform: rotate(0); } 17%, 31%, 45% { transform: rotate(13deg); } 24%, 38%, 52% { transform: rotate(-9deg); } }
+  :is(.launcher, .welcome) .m-arm { transform-origin: 82px 92px; animation: m-wave 6s ease-in-out 1s infinite both; }
+  :is(.launcher, .welcome) .m-head { transform-origin: 50px 66px; animation: m-tilt 6s ease-in-out 1s infinite both; }
+  :is(.launcher, .welcome) .m-eyes { transform-origin: 50px 43px; animation: m-blink 4s 1s infinite; }
+  @keyframes m-wave { 0%, 62%, 100% { transform: translateY(64px) rotate(14deg); } 10% { transform: rotate(0); } 17%, 31%, 45% { transform: rotate(13deg); } 24%, 38%, 52% { transform: rotate(-9deg); } }
   @keyframes m-tilt { 0%, 62%, 100% { transform: none; } 12%, 50% { transform: rotate(-5deg) translateY(-1px); } }
   @keyframes m-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
   @media (max-width: 520px) { .launcher { right: 14px; bottom: 14px; } }
-  @media (prefers-reduced-motion: reduce) { .launcher .m-arm, .launcher .m-head, .launcher .m-eyes { animation: none; } .launcher { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { :is(.launcher, .welcome) :is(.m-arm, .m-head, .m-eyes) { animation: none; } .row, .card, .chips, .topics, .panel { animation: none; } .launcher { transition: none; } }
   @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
 
   /* ---------- Chat panel ---------- */
@@ -102,13 +102,11 @@
   .p-head .t { flex: 1; min-width: 0; }
   .p-head .t b { display: block; font-size: 15px; font-weight: 600; }
   .p-head .t span { font-size: 11.5px; opacity: .85; display: flex; align-items: center; gap: 5px; }
-  .p-head .t span i { width: 7px; height: 7px; border-radius: 50%; background: #6fe3a5; display: inline-block; }
+  .p-head .t span i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #6fe3a5; display: inline-block; }
   .p-head .t span i.off { background: #f0b34a; }
   .icon-btn { border: 0; background: transparent; color: #fff; width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; }
   .icon-btn:hover { background: rgba(255,255,255,.14); }
   .icon-btn svg { width: 19px; height: 19px; }
-  .ctx { background: #fff; border-bottom: 1px solid var(--line); padding: 7px 16px; font-size: 11.5px; color: var(--ink-2); display: flex; align-items: center; gap: 6px; }
-  .ctx svg { width: 14px; height: 14px; color: var(--brand); }
   .stream { flex: 1; overflow-y: auto; padding: 16px 14px 8px; display: flex; flex-direction: column; gap: 8px; scroll-behavior: smooth; }
   .stream > * { flex-shrink: 0; }
   .row { display: flex; gap: 8px; align-items: flex-end; animation: pop .25s ease; }
@@ -182,6 +180,62 @@
   .menu button:hover { background: var(--bg); }
   .menu svg { width: 16px; height: 16px; color: var(--ink-2); }
 
+  /* ---------- Visual refresh ---------- */
+  .panel { width: 400px; height: min(720px, calc(100vh - 90px)); border-radius: 24px; background: #f7f5f6; box-shadow: 0 2px 8px rgba(40,10,18,.08), 0 28px 70px rgba(40,10,18,.26); }
+  .p-head { padding: 16px 12px 14px 18px; }
+  .p-head .t b { font-size: 15.5px; }
+  .p-head .t span { opacity: 1; color: #f7dfe4; white-space: nowrap; }
+  .progress { display: none; gap: 5px; padding: 0 18px 12px; background: var(--brand); }
+  .panel.intro .progress { display: flex; }
+  .progress i { flex: 1; height: 4px; border-radius: 4px; background: rgba(255,255,255,.26); transition: background .3s; }
+  .progress i.on { background: #fff; }
+  .stream { padding: 0 16px 18px; gap: 10px; scrollbar-width: thin; scrollbar-color: #dccfd3 transparent; }
+  .welcome { margin: 0 -16px 8px; padding: 10px 14px 0 20px; background: linear-gradient(180deg, var(--brand), var(--brand-dark)); color: #fff; border-radius: 0 0 24px 24px; display: flex; align-items: flex-end; gap: 6px; overflow: hidden; min-height: 148px; }
+  .welcome > div { flex: 1; align-self: center; padding-bottom: 12px; }
+  .welcome h2 { margin: 0 0 6px; font-size: 24px; line-height: 1.2; font-weight: 600; }
+  .welcome p { margin: 0; font-size: 13.5px; line-height: 1.5; color: #f9e6ea; }
+  .welcome > span { flex: none; width: 128px; height: 132px; }
+  .welcome svg { display: block; width: 128px; height: 132px; overflow: visible; }
+  .by { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--ink-3); margin: 10px 0 -3px; }
+  .by .mini { width: 22px; height: 22px; border-radius: 50%; overflow: hidden; background: #fbe3e7; display: grid; place-items: center; font-size: 9px; font-weight: 700; }
+  .by .mini svg { width: 22px; height: 22px; }
+  .by .mini.human { background: #e8eefc; color: #2b4fb8; }
+  .by b { color: var(--ink); font-weight: 600; }
+  .bubble { max-width: 88%; border: 0; border-radius: 6px 18px 18px 18px; padding: 11px 15px; font-size: 14px; box-shadow: 0 1px 2px rgba(40,10,18,.06); }
+  .me .bubble { border-radius: 18px 18px 6px 18px; box-shadow: none; max-width: 80%; overflow-wrap: anywhere; }
+  .bubble.human { background: #eef3ff; }
+  .card { max-width: 100%; margin-left: 0; border: 0; border-radius: 18px; box-shadow: 0 1px 3px rgba(40,10,18,.08); }
+  .card-h { border-bottom: 0; padding: 14px 16px 2px; font-size: 14.5px; }
+  .card-b { padding: 12px 16px; } .card-f { padding: 4px 16px 16px; }
+  .cta { border-radius: 12px; padding: 11px 16px; }
+  .chips { margin: 2px 0 0; gap: 8px; }
+  .chip { border: 1px solid #e3d5d8; color: var(--ink); font-size: 13px; padding: 9px 14px; min-height: 40px; transition: .15s; }
+  .chip svg { color: var(--brand); width: 16px; height: 16px; }
+  .chip:hover { border-color: var(--brand); background: #fff; color: var(--brand); }
+  .chips.used { display: none; }
+  .chips.topics { flex-direction: column; flex-wrap: nowrap; gap: 0; background: #fff; border-radius: 18px; box-shadow: 0 1px 3px rgba(40,10,18,.08); overflow: hidden; }
+  .chips.topics.used { display: none; }
+  .topics .chip { border: 0; border-radius: 0; width: 100%; padding: 11px 14px; gap: 12px; font-size: 14px; text-align: left; position: relative; }
+  .topics .chip + .chip::before { content: ""; position: absolute; top: 0; left: 58px; right: 14px; height: 1px; background: #f0eaec; }
+  .topics .chip:hover { background: var(--brand-tint); }
+  .topics .chip span { flex: 1; }
+  .topics .chip svg:first-child { width: 32px; height: 32px; padding: 7px; border-radius: 10px; background: var(--brand-tint); }
+  .topics .chip svg:last-child { width: 16px; height: 16px; color: #a58c92; }
+  .composer { padding: 10px 14px 12px; background: #f7f5f6; border-top: 0; }
+  .composer form { background: #fff; border: 1.5px solid #e3d9dc; border-radius: 18px; padding: 5px 5px 5px 6px; transition: .15s; }
+  .composer form:focus-within { border-color: var(--brand); box-shadow: 0 0 0 4px rgba(159,28,52,.1); }
+  .composer input { border: 0; background: none; padding: 10px; font-size: 14.5px; min-width: 0; }
+  .composer input::placeholder { color: var(--ink-3); }
+  .send { border-radius: 13px; transition: .15s; }
+  .composer input:placeholder-shown + .send { background: #f1e8ea; color: #a58c92; }
+  .foot { font-size: 11px; margin-top: 8px; }
+  button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .p-head button:focus-visible { outline-color: #fff; }
+  @media (max-width: 520px) { .panel { width: 100vw; height: 100dvh; border-radius: 0; } .composer input { font-size: 16px; } }
+  @media (max-height: 640px) { .welcome { min-height: 0; } .welcome > span, .welcome svg { width: 96px; height: 99px; } }
+  .panel.big { width: min(720px, calc(100vw - 44px)); height: calc(100vh - 90px); }
+  @media (max-width: 520px) { .panel.big { width: 100vw; height: 100dvh; } }
+
   /* CRM drawer */
   .crm { position: fixed; left: 18px; bottom: 18px; z-index: 58; width: 340px; max-height: 70vh; background: #16161a; color: #d9f2e4; border-radius: 14px; box-shadow: 0 18px 50px rgba(0,0,0,.35);
     display: flex; flex-direction: column; overflow: hidden; font-size: 12px; }
@@ -251,7 +305,7 @@
 <section class="panel" id="panel" hidden aria-label="Admissions chat">
   <div class="p-head">
     <div class="av" data-icon="mascot"></div>
-    <div class="t"><b>Admissions assistant</b><span id="status"><i></i>AI · counsellors online</span></div>
+    <div class="t"><b>Admissions assistant</b><span id="status"></span></div>
     <button class="icon-btn" id="menuBtn" aria-label="Menu"><span data-icon="dots"></span></button>
     <button class="icon-btn" id="sizeBtn" aria-label="Expand" aria-pressed="false"><span data-icon="expand"></span></button>
     <button class="icon-btn" id="closeBtn" aria-label="Minimise"><span data-icon="down"></span></button>
@@ -261,11 +315,11 @@
     <button data-act="counsellor"><span data-icon="headset"></span>Talk to a counsellor</button>
     <button data-act="whatsapp"><span data-icon="wa"></span>Continue on WhatsApp</button>
   </div>
-  <div class="ctx"><span data-icon="pin"></span><span id="ctxText">Answering about: Online BCA</span></div>
+  <div class="progress" id="progress" role="progressbar" aria-label="Getting started" aria-valuemin="1" aria-valuemax="4"><i></i><i></i><i></i><i></i></div>
   <div class="stream" id="stream" aria-live="polite"></div>
   <div class="composer">
-    <form id="composer"><input id="msg" placeholder="Ask about fees, eligibility, syllabus…" autocomplete="off" aria-label="Message"><button class="send" aria-label="Send"><span data-icon="send"></span></button></form>
-    <div class="foot">AI answers from university information · a counsellor can join anytime</div>
+    <form id="composer"><input id="msg" placeholder="Ask a question…" autocomplete="off" aria-label="Message"><button class="send" aria-label="Send"><span data-icon="send"></span></button></form>
+    <div class="foot">AI assistant · A counsellor can join anytime</div>
   </div>
 </section>
 
@@ -310,6 +364,7 @@ const M_HEAD = '<g class="m-head"><ellipse cx="27" cy="46" rx="5" ry="6.5" fill=
   + '<path d="M40 54.500c6 1.600 14 1.600 20 0-1 6.500-5 9.500-10 9.500s-9-3-10-9.500Z" fill="#7a2030"/><path d="M41 54.800c6 1.300 12 1.300 18 0-.3 1.700-.8 2.700-1.300 3.200H42.300c-.5-.5-1-1.500-1.300-3.200Z" fill="#fff"/></g>';
 const M_ARM = '<g class="m-arm"><path d="M76 98 81 74h12l-1 24Z" fill="#b3263f"/><path d="M82 76V62h10v14Z" fill="#e6a679"/><g stroke="#e6a679" stroke-width="4.600" stroke-linecap="round"><path d="M82.500 57 79 45M86 55l-1-15M90 55l2-14M93 57l5-10M82 62l-7-6"/></g><path d="M79.800 56c4-2.500 11-2.500 15 0 .5 6-2 11-7.500 11s-8-5-7.500-11Z" fill="#e6a679"/></g>';
 I.mascot = `<svg viewBox="12 4 76 76" aria-hidden="true">${M_BODY}${M_HEAD}</svg>`;
+I.mascotHero = `<svg viewBox="0 0 100 103" aria-hidden="true">${M_BODY}${M_HEAD}${M_ARM}</svg>`;
 I.mascotWave = `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="mClip"><path d="M-10-20h130v70H100a50 50 0 0 1-100 0h-10Z"/></clipPath></defs><circle cx="50" cy="50" r="48.500" fill="#fbe3e7" stroke="#fff" stroke-width="3"/><g clip-path="url(#mClip)">${M_BODY}${M_HEAD}${M_ARM}</g></svg>`;
 function hydrateIcons(root = document) { root.querySelectorAll('[data-icon]').forEach(el => { if (!el.dataset.done) { el.innerHTML = I[el.dataset.icon] || ''; el.dataset.done = 1; } }); }
 hydrateIcons();
@@ -361,16 +416,27 @@ function el(html) { const t = document.createElement('div'); t.innerHTML = html.
 function add(node) { stream.appendChild(node); hydrateIcons(node); scroll(); return node; }
 function freezeChips() { stream.querySelectorAll('.chips:not(.used)').forEach(c => c.classList.add('used')); }
 
+// Consecutive messages from one sender share a single name line
+function byline(who) {
+  const last = [...stream.children].reverse().find(n => n.dataset.by);
+  if (last && last.dataset.by === who) return;
+  const n = add(el(who === 'human' ? '<div class="by"><span class="mini human">AK</span><b>Ananya K.</b> Counsellor</div>' : `<div class="by"><span class="mini">${I.mascot}</span><b>Admissions assistant</b> AI</div>`));
+  n.dataset.by = who;
+}
 async function bot(html, { human = false, delay = 650 } = {}) {
-  const typing = add(el(`<div class="row"><span class="mini ${human ? 'human' : ''}">${human ? 'AK' : I.mascot}</span><div class="bubble"><span class="typing"><i></i><i></i><i></i></span></div></div>`));
+  byline(human ? 'human' : 'bot');
+  const typing = add(el('<div class="row"><div class="bubble"><span class="typing"><i></i><i></i><i></i></span></div></div>'));
   await wait(delay);
   typing.querySelector('.bubble').innerHTML = html;
   if (human) typing.querySelector('.bubble').classList.add('human');
   scroll();
   return typing;
 }
-function me(text) { freezeChips(); add(el(`<div class="row me"><div class="bubble"></div></div>`)).querySelector('.bubble').textContent = text; }
-function sys(html) { add(el(`<div class="sys">${html}</div>`)); }
+function me(text) { freezeChips(); const n = add(el('<div class="row me"><div class="bubble"></div></div>')); n.dataset.by = 'me'; n.querySelector('.bubble').textContent = text; }
+function welcome(title, text) {
+  add(el(`<div class="welcome"><div><h2>${title}</h2><p>${text}</p></div><span>${I.mascotHero}</span></div>`));
+}
+function sys(html) { add(el(`<div class="sys" data-by="sys">${html}</div>`)); }
 function card(html) { return add(el(`<div class="card">${html}</div>`)); }
 function chips(list) {
   const wrap = el('<div class="chips"></div>');
@@ -385,7 +451,7 @@ function chips(list) {
 function menuChips(exclude) {
   const all = [['Fees & EMI', topicFees, 'rupee'], ['Am I eligible?', topicElig, 'check'], ['Syllabus', topicSyllabus, 'book'],
     ['PwC & certifications', topicCerts, 'award'], ['Careers & salary', topicCareers, 'brief'], ['Documents needed', topicDocs, 'doc'], ['Talk to a counsellor', topicCounsellor, 'headset']];
-  if (!exclude) return chips(all);
+  if (!exclude) { const w = chips(all); w.classList.add('topics'); w.querySelectorAll('.chip').forEach(b => b.insertAdjacentHTML('beforeend', I.dot)); return scroll(); }
   const counsellor = all[all.length - 1];
   chips(all.filter(c => c[1] !== exclude && c !== counsellor).slice(0, 3).concat(exclude === topicCounsellor ? [] : [counsellor]));
 }
@@ -398,7 +464,8 @@ async function openChat(trigger) {
   S.opened = true; S.trigger = trigger;
   crm('chat_opened', { trigger, returning_visitor: !!S.lead });
   if (!S.lead) return startIntro();
-  await bot(`<p>Welcome back, <b>${esc(first())}</b>. Last time you looked at ${esc(P().name)}${S.eligible ? ' and you’re eligible' : ''}.</p><p>Want to pick up where you left off?</p>`);
+  welcome(`Welcome back, ${esc(first())}!`, `Let’s continue with ${esc(P().name)}.`);
+  await bot(`<p>Last time you looked at ${esc(P().name)}${S.eligible ? ' and you’re eligible' : ''}.</p><p>Want to pick up where you left off?</p>`);
   chips([['Start my application', applyNow, 'check'], ['Fees & EMI', topicFees, 'rupee'], ['Talk to my counsellor', topicCounsellor, 'headset']]);
 }
 const first = () => S.lead.name.split(' ')[0];
@@ -415,14 +482,16 @@ function setAsk(step) {
   S.ask = step;
   const a = ASK[step], i = $('#msg');
   $('#panel').classList.toggle('intro', !!step);
-  i.placeholder = a ? a.ph : 'Ask about fees, eligibility, syllabus…';
+  i.placeholder = a ? a.ph : 'Ask a question…';
   i.inputMode = a ? a.mode : 'text'; i.autocomplete = a ? a.ac : 'off';
   i.setAttribute('aria-label', a ? a.ph : 'Message');
-  $('#ctxText').textContent = a ? `Getting started · ${a.n} of 4` : 'Answering about: ' + P().name;
+  $('#progress').querySelectorAll('i').forEach((b, k) => b.classList.toggle('on', a && k < a.n));
+  if (a) $('#progress').setAttribute('aria-valuenow', a.n);
 }
 async function startIntro() {
   setAsk('name'); $('#msg').focus(); crm('intro_started');
-  await bot(`<p>Hi! I’m the D Y Patil Online admissions assistant. I can help with fees, eligibility and admission for <b>${esc(P().name)}</b>.</p><p>First, what’s your name?</p>`, { delay: 500 });
+  welcome('Hi there!', `Ask me about fees, eligibility and admission for ${esc(P().name)}.`);
+  await bot('<p>I’m your D Y Patil Online admissions assistant. First, what’s your name?</p>', { delay: 500 });
 }
 async function askPhone(lead) {
   setAsk('phone');
@@ -665,10 +734,9 @@ async function topicCounsellor() {
   sys(I.headset + 'Connecting you to an admissions counsellor…');
   await wait(1200);
   sys('Ananya K. (Admissions counsellor) joined · she can see this conversation');
-  add(el('<div class="who-line">Ananya K. · Counsellor</div>'));
   const ctx = [S.eligible ? 'you’re eligible' : null, S.intents.includes('fees') ? 'you’ve seen the fees' : null].filter(Boolean).join(' and ');
   await bot(`<p>Hi ${esc(S.lead.name.split(' ')[0])}, I’m Ananya. I can see you’re interested in <b>${esc(P().name)}</b>${ctx ? ', ' + ctx : ''}.</p><p>${S.eligible ? 'Shall I help you finish the application now? It takes about 10 minutes.' : 'What would you like to know?'}</p>`, { human: true, delay: 1400 });
-  $('#status').innerHTML = '<i></i>Ananya K. · Admissions counsellor';
+  $('#status').innerHTML = '<i></i>Ananya K. · Counsellor';
 }
 async function goWhatsApp() {
   crm('moved_to_whatsapp', { lead_id: S.lead && S.lead.id });
@@ -724,12 +792,12 @@ $('#menu').onclick = e => {
 };
 $('#crmBtn').onclick = () => $('#crm').hidden = !$('#crm').hidden;
 $('#crmX').onclick = () => $('#crm').hidden = true;
-$('#onlineT').onchange = () => { const on = online(); if (!S.handoff) $('#status').innerHTML = `<i class="${on ? '' : 'off'}"></i>AI · counsellors ${on ? 'online' : 'offline'}`; };
+$('#onlineT').onchange = () => { if (!S.handoff) $('#status').innerHTML = `<i class="${online() ? '' : 'off'}"></i>${esc(P().name)} · ${online() ? 'counsellors online' : 'counsellors offline'}`; };
 
 function applyPage() {
   const p = P();
   $('#heroTitle').textContent = p.long; $('#heroTag').textContent = p.hero; $('#aboutTitle').textContent = 'About the ' + p.name + ' Program';
-  $('#factFee').textContent = p.elig ? p.fee.total : 'See page'; $('#ctxText').textContent = 'Answering about: ' + p.name;
+  $('#factFee').textContent = p.elig ? p.fee.total : 'See page'; $('#onlineT').onchange();
   document.title = 'DY Patil ' + p.name + ': admissions assistant prototype';
 }
 function reset() {
