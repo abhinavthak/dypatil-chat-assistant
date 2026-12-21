@@ -1,0 +1,28 @@
+# Cloudflare Worker that answers learners' questions from the website.
+# Runs on Cloudflare's free plan. Deploy from this folder:  npx wrangler deploy
+name = "dypatil-assistant-answers"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+# Cloudflare Workers AI: runs the open source models. No API key needed.
+[ai]
+binding = "AI"
+
+# Search index of the website's passages. The "Refresh knowledge base" GitHub workflow
+# creates it and keeps it up to date.
+[[vectorize]]
+binding = "VECTORIZE"
+index_name = "dypatil-site"
+
+[vars]
+# Open source model on Workers AI. Swap for another text-generation model if you like,
+# for example "@cf/meta/llama-3.2-3b-instruct" (smaller).
+MODEL = "@cf/meta/llama-3.1-8b-instruct-fp8-fast"
+# Pages allowed to call the worker, comma-separated.
+ALLOWED_ORIGINS = "https://abhinavthak.github.io"
+
+# Optional: limit how often one visitor can ask. Uncomment to turn on.
+# [[ratelimits]]
+# name = "RATE_LIMITER"
+# namespace_id = "1001"
+# simple = { limit = 20, period = 60 }
