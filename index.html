@@ -151,6 +151,8 @@
   .cta svg { width: 16px; height: 16px; }
   .cta.ghost { background: #fff; color: var(--brand); border: 1.5px solid var(--brand); }
   .cta.ghost:hover { background: var(--brand-tint); }
+  a.cta { text-decoration: none; } .cta svg { width: 16px; height: 16px; }
+  .list .n { width: 20px; height: 20px; flex: none; border-radius: 50%; background: var(--brand-tint); color: var(--brand); font-size: 11.5px; font-weight: 700; display: grid; place-items: center; margin-top: 1px; }
   .cta[disabled] { opacity: .45; cursor: not-allowed; }
   .cta.wa { background: #1f9d55; } .cta.wa:hover { background: #17824a; }
 
@@ -372,6 +374,7 @@ const I = {
   shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3 19.5 6v6c0 4.5-3.2 7.8-7.5 9-4.3-1.2-7.5-4.5-7.5-9V6Z" fill="currentColor" fill-opacity=".16"/><path d="m9 12 2 2 4-4" stroke-linecap="round"/></svg>',
   clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity=".16"/><path d="M12 7.5V12l3 2"/></svg>',
   lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="4.5" y="10" width="15" height="10.5" rx="2.5" fill="currentColor" fill-opacity=".16"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/></svg>',
+  ext: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
   phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 4h3.5l1.5 4-2 1.5a11 11 0 0 0 6.5 6.5l1.5-2 4 1.5V19a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z" fill="currentColor" fill-opacity=".16"/></svg>',
   dot: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>',
 };
@@ -533,8 +536,8 @@ async function noDetails() {
   chips([['Talk to a counsellor', topicCounsellor, 'phone'], ['Documents needed', topicDocs, 'doc'], ['Change programme', changeProgram, 'refresh']]);
 }
 function menuChips(exclude) {
-  if (!P().fee) return chips([['Talk to a counsellor', topicCounsellor, 'phone'], ['Documents needed', topicDocs, 'doc'], ['Change programme', changeProgram, 'refresh']].filter(c => c[1] !== exclude));
-  const all = [['Fees & EMI', topicFees, 'rupee'], ['Am I eligible?', topicElig, 'check'], ['Syllabus', topicSyllabus, 'book'],
+  if (!P().fee) return chips([['Continue my application', applyNow, 'check'], ['Talk to a counsellor', topicCounsellor, 'phone'], ['Documents needed', topicDocs, 'doc'], ['Change programme', changeProgram, 'refresh']].filter(c => c[1] !== exclude));
+  const all = [['Continue my application', applyNow, 'check'], ['Fees & EMI', topicFees, 'rupee'], ['Am I eligible?', topicElig, 'check'], ['Syllabus', topicSyllabus, 'book'],
     ['PwC & certifications', topicCerts, 'award'], ['Careers & salary', topicCareers, 'brief'], ['Documents needed', topicDocs, 'doc'], ['Change programme', changeProgram, 'refresh'], ['Talk to a counsellor', topicCounsellor, 'phone']].filter(c => c[1] !== topicCerts || P().pwc);
   if (!P().pwc) all.splice(3, 0, ['Included certifications', topicCerts, 'award']);
   if (!exclude) { const w = chips(all); w.classList.add('topics'); w.querySelectorAll('.chip').forEach(b => b.insertAdjacentHTML('beforeend', I.dot)); return scroll(); }
@@ -551,7 +554,7 @@ async function openChat(trigger) {
   if (!S.lead) return startIntro();
   welcome(`Welcome back, ${esc(first())}!`, 'Good to see you again.');
   await bot(`<p>You were looking at <b>${esc(P().name)}</b>${S.eligible ? ', and you’re eligible for it' : ''}. Shall we carry on from there?</p>`);
-  chips([['Start my application', applyNow, 'check'], ['Fees & EMI', topicFees, 'rupee']]);
+  chips([['Continue my application', applyNow, 'check'], ['Fees & EMI', topicFees, 'rupee']]);
 }
 const first = () => S.lead.name.split(' ')[0];
 
@@ -684,7 +687,7 @@ async function askPhone(lead, delay) {
 // Buttons that go with a step. Skipped if the chat was reset or moved on while the bot was typing.
 function stepChips(st, step) {
   if (S !== st || S.ask !== step) return;
-  if (step === 'program') programList(k => { setProgram(k, 'list'); finishIntro(`You’re all set, ${esc(first())}. ${aboutLine()}`); });
+  if (step === 'program') programList(k => { setProgram(k, 'list'); finishIntro(`You’re all set, ${esc(first())}. Your profile is ready, so you can continue your application whenever you like.</p><p>${aboutLine()}`); });
   if (step === 'qual') { const w = chips(QUALS.map(q => [q, () => saveQual(q)])); w.classList.add('topics', 'plain'); w.querySelectorAll('.chip').forEach(b => b.insertAdjacentHTML('beforeend', I.dot)); scroll(); }
   if (step === 'otp') chips([['Resend code', () => { crm('otp_resent', { phone: maskPhone(S.draft.phone) }); askOtp('Done. A new code is on its way.'); }, 'refresh'], ['Change number', () => askPhone('No problem. Which number should I use instead?'), 'phone']]);
 }
@@ -936,11 +939,22 @@ async function topicApprovals() {
 }
 
 /* ---------------- Apply / lead capture ---------------- */
+// The application itself happens on the university's admission portal, which signs people in with an OTP
+// on their phone number. The chat has already created the lead, so it sends them there.
+const PORTAL = 'https://admission-portal.dypatiledu.com/';
 async function applyNow() {
   track('apply');
-  await bot(`<p>Great choice! Our admissions team will call you on <b class="nb">${maskPhone(S.lead.phone)}</b> to help you complete your application.</p>`);
-  crm('application_started', { lead_id: S.lead.id });
-  chips([['Documents needed', topicDocs, 'doc'], ['Fees & EMI', topicFees, 'rupee']]);
+  crm('application_started', { lead_id: S.lead.id, next_step: 'admission_portal' });
+  await bot(`<p>Great choice, ${esc(first())}! Your details are saved, so the rest takes just a few minutes on our admission portal.</p>`);
+  const c = card(`<div class="card-h"><span class="ic">${I.check}</span>Apply on the admission portal</div>
+    <div class="card-b"><ul class="list">
+      <li><span class="n">1</span><span>Sign in with <b class="nb">${maskPhone(S.lead.phone)}</b>. We’ll send you a one-time code.</span></li>
+      <li><span class="n">2</span><span>Fill in the application form for <b>${esc(P().name)}</b> and upload your documents.</span></li>
+      <li><span class="n">3</span><span>Pay the fee to confirm your seat. No-cost EMI is available.</span></li></ul></div>
+    <div class="card-f"><a class="cta" data-a="go" href="${PORTAL}" target="_blank" rel="noopener">Go to the admission portal${I.ext}</a><button class="cta ghost" data-a="docs">Documents needed</button></div>`);
+  c.querySelector('[data-a=go]').onclick = () => crm('admission_portal_opened', { lead_id: S.lead.id, program: S.program });
+  c.querySelector('[data-a=docs]').onclick = () => { me('Documents needed'); topicDocs(); };
+  chips([['Fees & EMI', topicFees, 'rupee'], ['Talk to a counsellor', topicCounsellor, 'phone']]);
 }
 
 // The lead already exists by the time the chat starts, so requests are fulfilled directly.
@@ -1026,7 +1040,7 @@ async function unanswered(v) {
 /* ---------------- Model answers from the website ---------------- */
 const ACTIONS = [
   [/\b(human|counsell?or|talk to (a|some)one|speak to|call me|call ?back|real person|agent)\b/i, topicCounsellor],
-  [/\b(apply now|start (my )?application|reserve (my )?seat|i want to (apply|join|enrol+))\b/i, applyNow],
+  [/\b(apply now|start (my )?application|continue (my )?application|reserve (my )?seat|i want to (apply|join|enrol+)|how (do|can|should) i (apply|enrol+|join)|admission (portal|form)|application (form|process)|apply kaise|apply karna)\b/i, applyNow],
   [/whats ?app/i, goWhatsApp],
 ];
 // "MBA" or "what about the online MBA" switches programme. A real question goes to the model.
