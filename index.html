@@ -57,7 +57,7 @@
   .phone { flex: none; width: 414px; height: 868px; padding: 12px; border-radius: 56px; background: #16161a; box-shadow: 0 24px 60px rgba(20,20,30,.28), inset 0 0 0 2px #3b3b44; }
   .phone iframe { display: block; width: 390px; height: 844px; border: 0; border-radius: 44px; background: #fff; }
   body.mobile .stage { display: flex; }
-  body.mobile > :is(.site, .launcher, .hello, .panel) { display: none !important; }
+  body.mobile > :is(.site, .launcher, .hello, .panel, .scrim) { display: none !important; }
   body.inner .demo-bar { display: none; }
 
   /* ---------- Launcher ---------- */
@@ -86,6 +86,9 @@
   /* ---------- Chat panel ---------- */
   .panel { position: fixed; right: 22px; bottom: 22px; z-index: 55; width: 392px; height: min(680px, calc(100vh - 90px)); background: var(--bg); border-radius: 20px;
     box-shadow: 0 24px 60px rgba(20,20,30,.28); display: flex; flex-direction: column; overflow: hidden; animation: pop .25s ease; }
+  .scrim { position: fixed; inset: 0; z-index: 54; background: rgba(24,10,16,.28); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); opacity: 0; pointer-events: none; transition: opacity .25s ease; }
+  body:has(#panel:not([hidden])) .scrim { opacity: 1; pointer-events: auto; }
+  @media (prefers-reduced-motion: reduce) { .scrim { transition: none; } }
   .panel[hidden], .launcher[hidden], .panel.intro #menuBtn { display: none; }
   .panel.big { width: min(720px, calc(100vw - 44px)); height: calc(100vh - 90px); }
   @media (max-width: 520px) { .panel { z-index: 70; right: 0; bottom: 0; width: 100vw; height: 100dvh; border-radius: 0; } .panel.big { width: 100vw; height: 100dvh; } #sizeBtn { display: none; } }
@@ -323,6 +326,7 @@
   <button class="x" id="helloX" aria-label="Dismiss message"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
 </div>
 
+<div class="scrim" id="scrim" aria-hidden="true"></div>
 <section class="panel" id="panel" hidden aria-label="Admissions chat">
   <div class="p-head">
     <div class="av" data-icon="avatarFace"></div>
@@ -1110,6 +1114,7 @@ function scheduleHello() {
 $('#helloOpen').onclick = () => openChat('greeting_click');
 $('#helloX').onclick = () => { hideHello(); crm('greeting_dismissed'); };
 $('#closeBtn').onclick = () => { $('#panel').hidden = true; $('#launcher').hidden = false; $('#menu').hidden = true; };
+$('#scrim').onclick = () => $('#closeBtn').click();
 $('#sizeBtn').onclick = e => { const big = $('#panel').classList.toggle('big'); e.currentTarget.setAttribute('aria-pressed', big); e.currentTarget.setAttribute('aria-label', big ? 'Shrink' : 'Expand'); };
 $('#menuBtn').onclick = () => $('#menu').hidden = !$('#menu').hidden;
 $('#menu').onclick = e => {
