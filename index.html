@@ -346,7 +346,7 @@
   <div class="composer" id="bar">
     <div class="lockbar" id="lockbar"><span data-icon="lock" style="display:grid"></span>Answer above to start chatting</div>
     <form id="composer" novalidate><span class="cc" aria-hidden="true">+91</span><span class="otp-boxes" id="otpBoxes" aria-hidden="true"><i></i><i></i><i></i><i></i></span><input id="msg" placeholder="Ask a question…" autocomplete="off" aria-label="Message"><button class="send" aria-label="Send"><span data-icon="send"></span></button></form>
-    <div class="foot">You’re chatting with an AI assistant</div>
+    <div class="foot">You’re chatting with our admissions assistant</div>
   </div>
 </section>
 
@@ -508,7 +508,7 @@ function freezeChips() { stream.querySelectorAll('.chips:not(.used)').forEach(c 
 function byline(who) {
   const last = [...stream.children].reverse().find(n => n.dataset.by);
   if (last && last.dataset.by === who) return;
-  const n = add(el(`<div class="by"><span class="mini">${I.avatarStill}</span><b>Admissions assistant</b> AI</div>`));
+  const n = add(el(`<div class="by"><span class="mini">${I.avatarStill}</span><b>Admissions assistant</b></div>`));
   n.dataset.by = who;
 }
 async function bot(html, { delay = 650 } = {}) {
@@ -1126,7 +1126,7 @@ $('#menu').onclick = e => {
 };
 $('#crmBtn').onclick = () => $('#crm').hidden = !$('#crm').hidden;
 $('#crmX').onclick = () => $('#crm').hidden = true;
-function showStatus() { $('#status').innerHTML = `<i></i>${esc(P().name)} · AI assistant`; }
+function showStatus() { $('#status').innerHTML = `<i></i>${esc(P().name)}`; }
 
 function applyPage() {
   const p = P();
