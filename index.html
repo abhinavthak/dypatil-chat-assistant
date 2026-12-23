@@ -207,32 +207,19 @@
   .welcome.compact h2 { font-size: 18px; margin-bottom: 3px; }
   .welcome.compact p { font-size: 12.5px; }
   .welcome.compact > span { width: 100px; height: 104px; }
-  .welcome > span img, .p-head .av img { transform-origin: 50% 100%; }
-  .welcome .prop { position: absolute; right: 132px; top: 12px; width: 38px; height: 38px; border-radius: 50%; background: #fff; color: var(--brand); display: grid; place-items: center; box-shadow: 0 6px 16px rgba(40,10,18,.28); animation: pop .5s cubic-bezier(.2,1.6,.4,1) both; }
-  .welcome.compact .prop { right: 96px; top: 6px; width: 32px; height: 32px; }
-  .welcome .prop svg { width: 20px; height: 20px; }
-  .welcome .prop.bad { color: #c62828; }
-  @keyframes pop { 0% { transform: scale(0) rotate(-30deg); } 100% { transform: none; } }
-  [data-pose="wave"] > span img, #panel[data-pose="wave"] .av img { animation: p-wave 1.6s ease-in-out; }
-  [data-pose="lean"] > span img, #panel[data-pose="lean"] .av img { animation: p-lean .6s ease-out forwards; }
-  [data-pose="oops"] > span img, #panel[data-pose="oops"] .av img { animation: p-oops .5s ease-in-out; }
-  [data-pose="nod"] > span img, #panel[data-pose="nod"] .av img { animation: p-nod .9s ease-in-out; }
-  [data-pose="hop"] > span img, #panel[data-pose="hop"] .av img { animation: p-hop .9s ease-out; }
-  [data-pose="think"] > span img, #panel[data-pose="think"] .av img { animation: p-think .7s ease-out forwards; }
-  [data-pose="point"] > span img, #panel[data-pose="point"] .av img { animation: p-point .6s ease-out forwards; }
-  [data-pose="cheer"] > span img, #panel[data-pose="cheer"] .av img { animation: p-cheer 1.1s ease-in-out 2; }
-  @keyframes p-wave { 20% { transform: rotate(-4deg); } 40% { transform: rotate(3deg); } 60% { transform: rotate(-3deg); } 80% { transform: rotate(2deg); } }
-  @keyframes p-lean { to { transform: scale(1.1) translate(-4px, 4px) rotate(-2deg); } }
+  /* Each step shows its own drawn pose (avatar/poses/*.jpg); a new pose pops in */
+  .welcome > span img { object-position: 50% 0; }
+  .welcome img.in { animation: pose-in .5s cubic-bezier(.2,1.4,.4,1); }
+  .welcome[data-pose="oops"] img.in { animation: pose-in .4s cubic-bezier(.2,1.4,.4,1), p-oops .5s .35s ease-in-out; }
+  .p-head .av img.posed { object-position: 50% 0; transform: scale(1.55); transform-origin: 50% 8%; }
+  .p-head .av img.in { animation: pose-in-sm .4s ease-out; }
+  @keyframes pose-in { 0% { opacity: 0; transform: translateY(16px) scale(.9); } 100% { opacity: 1; transform: none; } }
+  @keyframes pose-in-sm { 0% { opacity: 0; } 100% { opacity: 1; } }
   @keyframes p-oops { 20%, 60% { transform: translateX(-5px) rotate(-2deg); } 40%, 80% { transform: translateX(5px) rotate(2deg); } }
-  @keyframes p-nod { 25%, 75% { transform: translateY(5px) rotate(1deg); } 50% { transform: none; } }
-  @keyframes p-hop { 30% { transform: translateY(-12px); } 55% { transform: none; } 70% { transform: translateY(-5px); } }
-  @keyframes p-think { to { transform: rotate(4deg) translate(3px, 2px) scale(1.04); } }
-  @keyframes p-point { to { transform: translateX(-8px) rotate(-4deg) scale(1.06); } }
-  @keyframes p-cheer { 20% { transform: translateY(-14px) scale(1.06) rotate(-3deg); } 40% { transform: none; } 60% { transform: translateY(-10px) rotate(3deg); } 80% { transform: none; } }
   .welcome .confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
   .welcome .confetti i { position: absolute; top: -10px; left: var(--x); width: 7px; height: 11px; border-radius: 2px; background: var(--c); animation: fall 1.6s var(--d) ease-in forwards; }
   @keyframes fall { to { transform: translateY(180px) rotate(var(--r)); opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .welcome > span img, .p-head .av img, .welcome .prop, .welcome.swap > div { animation: none !important; } .welcome .confetti { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .welcome > span img, .p-head .av img, .welcome.swap > div { animation: none !important; } .welcome .confetti { display: none; } }
   .by { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--ink-3); margin: 10px 0 -3px; }
   .by .mini { width: 22px; height: 22px; border-radius: 50%; overflow: hidden; background: #fff; display: grid; place-items: center; font-size: 9px; font-weight: 700; }
   .by .mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -418,9 +405,6 @@ const I = {
   lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="4.5" y="10" width="15" height="10.5" rx="2.5" fill="currentColor" fill-opacity=".16"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/></svg>',
   ext: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
   phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 4h3.5l1.5 4-2 1.5a11 11 0 0 0 6.5 6.5l1.5-2 4 1.5V19a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z" fill="currentColor" fill-opacity=".16"/></svg>',
-  mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="currentColor" fill-opacity=".16"/><path d="m4 7 8 6 8-6"/></svg>',
-  cap: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M2.5 9 12 4.5 21.5 9 12 13.5Z" fill="currentColor" fill-opacity=".16"/><path d="M6.5 11v4.5c1.5 1.6 3.5 2.4 5.5 2.4s4-.8 5.5-2.4V11M21.5 9v5"/></svg>',
-  hand: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11m0-6.5a1.5 1.5 0 0 1 3 0V11m0-5a1.5 1.5 0 0 1 3 0v6.5m0-3a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-5-2.7L4.6 15a1.5 1.5 0 0 1 2.4-1.8L8 14.5" fill="currentColor" fill-opacity=".16"/></svg>',
   dot: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>',
 };
 /* Avatar: original animated illustration. Motion lives inside the SVG files and stops when the visitor prefers reduced motion. */
@@ -561,30 +545,37 @@ async function bot(html, { delay = 650 } = {}) {
   return typing;
 }
 function me(text) { if (!S.ask) stream.querySelectorAll('.welcome.stick').forEach(w => w.classList.remove('stick')); freezeChips(); const n = add(el('<div class="row me"><div class="bubble"></div></div>')); n.dataset.by = 'me'; n.querySelector('.bubble').textContent = text; }
+const POSES = ['wave', 'phone', 'thumbs', 'mail', 'think', 'point', 'cheer', 'oops'];
+const poseSrc = n => `avatar/poses/${n}.jpg`;
+let posesLoaded;
+function preloadPoses() { if (posesLoaded) return; posesLoaded = true; POSES.forEach(n => { new Image().src = poseSrc(n); }); }
 function welcome(title, text) {
-  add(el(`<div class="welcome" data-pose="wave"><div><h2>${title}</h2><p>${text}</p></div><span>${I.avatarBody}</span><b class="prop">${I.hand}</b></div>`));
-  $('#panel').dataset.pose = 'wave';
+  preloadPoses();
+  add(el(`<div class="welcome" data-pose="wave"><div><h2>${title}</h2><p>${text}</p></div><span><img src="${poseSrc('wave')}" alt="" draggable="false"></span></div>`));
 }
-// The mascot reacts to each step. Text is decorative here: the chat bubble below says the same thing.
+// The counsellor reacts to each step with her own drawn pose. The headline is decorative: the chat bubble says the same thing.
 let poseTimer;
-function pose(name, icon, title, text, { stay = true } = {}) {
+function setPoseImg(img, name) {
+  if (!img) return;
+  img.src = poseSrc(name); img.classList.add('posed'); img.classList.remove('in'); void img.offsetWidth; img.classList.add('in');
+}
+function pose(name, title, text, { stay = true } = {}) {
   const w = [...stream.querySelectorAll('.welcome')].pop(); if (!w) return;
   clearTimeout(poseTimer);
-  const restart = (n, v) => { delete n.dataset.pose; void n.offsetWidth; n.dataset.pose = v; };
-  restart(w, name); restart($('#panel'), name);
+  w.dataset.pose = name; $('#panel').dataset.pose = name;
+  setPoseImg(w.querySelector('span img'), name); setPoseImg($('.p-head .av img'), name);
   w.classList.toggle('stick', stay); w.setAttribute('aria-hidden', 'true');
   if (name !== 'wave') w.classList.add('compact');
-  w.querySelector('.prop')?.remove(); w.querySelector('.confetti')?.remove();
-  if (icon) w.insertAdjacentHTML('beforeend', `<b class="prop${name === 'oops' ? ' bad' : ''}">${I[icon]}</b>`);
+  w.querySelector('.confetti')?.remove();
   if (title) { w.querySelector('h2').innerHTML = title; w.querySelector('p').innerHTML = text; w.classList.remove('swap'); void w.offsetWidth; w.classList.add('swap'); }
   if (name === 'cheer') w.insertAdjacentHTML('beforeend', `<em class="confetti">${Array.from({ length: 14 }, (_, k) => `<i style="--x:${5 + k * 6.5}%;--d:${(k % 5) * .09}s;--r:${k % 2 ? 260 : -220}deg;--c:${['#ffd34d', '#fff', '#7fd8be', '#ffb3c1'][k % 4]}"></i>`).join('')}</em>`);
 }
-// A wrong answer: a quick shake, then back to the step's own pose.
+// A wrong answer: the "oops" pose for a moment, then back to the step's own pose.
 let lastPose;
-function poseStep(...a) { lastPose = a; pose(...a); }
+function poseStep(name, title, text) { lastPose = name; pose(name, title, text); }
 function poseOops() {
-  if (!lastPose) return; pose('oops', 'alert');
-  poseTimer = setTimeout(() => { const [n, i] = lastPose; pose(n === 'lean' || n === 'think' || n === 'point' ? n : 'lean', i); }, 700);
+  if (!lastPose || $('.welcome')?.dataset.pose === 'oops') return;
+  pose('oops'); poseTimer = setTimeout(() => lastPose && pose(lastPose), 1600);
 }
 function sys(html) { add(el(`<div class="sys" data-by="sys">${html}</div>`)); }
 function card(html) { return add(el(`<div class="card">${html}</div>`)); }
@@ -716,13 +707,13 @@ function programList(onPick) {
 }
 async function askEmail(lead) {
   setAsk('email'); const st = S;
-  poseStep('hop', 'mail', `Nice to meet you, ${esc(first())}!`, 'Where should I send programme details?');
+  poseStep('mail', `Nice to meet you, ${esc(first())}!`, 'Where should I send programme details?');
   await bot(`<p>${lead} Which email should we send programme details to?</p>`);
   placeField(st, 'email');
 }
 async function askQual(lead) {
   setAsk('qual'); const st = S;
-  poseStep('think', 'cap', 'A little about you', 'Your qualification helps me check eligibility.');
+  poseStep('think', 'A little about you', 'Your qualification helps me check eligibility.');
   await bot(`<p>${lead} What’s your highest qualification?</p><p>I’ll use it to check which programmes you can apply for.</p>`);
   stepChips(st, 'qual');
 }
@@ -733,7 +724,7 @@ function saveQual(q) {
 // Last intro question
 async function askProgram(lead) {
   setAsk('program'); const st = S;
-  poseStep('point', 'book', 'Almost done!', 'Pick the programme you like best.');
+  poseStep('point', 'Almost done!', 'Pick the programme you like best.');
   await bot(`<p>${lead} Which programme are you interested in?</p>`);
   stepChips(st, 'program');
 }
@@ -751,7 +742,7 @@ async function switchProgram(k, how, next) {
 
 async function askPhone(lead, delay) {
   setAsk('phone'); const st = S;
-  poseStep('wave', 'phone', delay ? 'Hi there!' : 'Let’s try again', delay ? 'Let’s find the online degree that fits you.' : 'Which number should I use?');
+  poseStep('wave', delay ? 'Hi there!' : 'Let’s try again', delay ? 'Let’s find the online degree that fits you.' : 'Which number should I use?');
   await bot(`<p>${lead}</p><p class="note">By continuing, you agree to our privacy policy and to hear from us about admissions by call, SMS, WhatsApp or email.</p>`, { delay });
   placeField(st, 'phone');
 }
@@ -764,14 +755,14 @@ function stepChips(st, step) {
 }
 async function askOtp(text) {
   setAsk('otp'); const st = S;
-  poseStep('lean', 'lock', 'Check your SMS', 'Type the 4-digit code I just sent you.');
+  poseStep('phone', 'Check your SMS', 'Type the 4-digit code I just sent you.');
   await bot(`<p>${text}</p>`);
   placeField(st, 'otp');
   stepChips(st, 'otp');
 }
 async function finishIntro(text) {
   setAsk(null); const st = S; lastPose = null;
-  pose('cheer', 'award', `You’re all set, ${esc(first())}!`, 'Your profile is ready.');
+  pose('cheer', `You’re all set, ${esc(first())}!`, 'Your profile is ready.');
   await bot(`<p>${text}</p>`);
   if (S === st) menuChips();
 }
@@ -812,7 +803,7 @@ function answerIntro(v) {
 }
 async function askName() {
   setAsk('name'); const st = S;
-  poseStep('nod', 'check', 'Number verified', 'Now, what should I call you?');
+  poseStep('thumbs', 'Number verified', 'Now, what should I call you?');
   await bot('<p>Your number is confirmed. What’s your full name?</p>');
   placeField(st, 'name');
 }
@@ -1189,7 +1180,7 @@ $('#sizeBtn').onclick = e => { const big = $('#panel').classList.toggle('big'); 
 $('#menuBtn').onclick = () => $('#menu').hidden = !$('#menu').hidden;
 $('#menu').onclick = e => {
   const a = e.target.closest('button'); if (!a) return; $('#menu').hidden = true;
-  if (a.dataset.act === 'restart') { dockForm(); stream.innerHTML = ''; const { lead, program, picked } = S; S = freshState(); Object.assign(S, { lead, program, picked }); setAsk(null); openChat('restart'); }
+  if (a.dataset.act === 'restart') { dockForm(); stream.innerHTML = ''; const { lead, program, picked } = S; S = freshState(); Object.assign(S, { lead, program, picked }); setAsk(null); clearTimeout(poseTimer); lastPose = null; $('.p-head .av').innerHTML = I.avatarFace; openChat('restart'); }
   if (a.dataset.act === 'program') { me('Change programme'); changeProgram(); }
   if (a.dataset.act === 'counsellor') { me('Talk to a counsellor'); topicCounsellor(); }
   if (a.dataset.act === 'whatsapp') { me('Continue on WhatsApp'); goWhatsApp(); }
@@ -1207,6 +1198,7 @@ function applyPage() {
 function reset() {
   dockForm(); stream.innerHTML = ''; crmBox().innerHTML = '<div style="color:#888">No events yet. Open the chat to start.</div>';
   S = freshState(); setAsk(null); $('#panel').classList.remove('big');
+  clearTimeout(poseTimer); lastPose = null; delete $('#panel').dataset.pose; $('.p-head .av').innerHTML = I.avatarFace;
   if ($('#knownT').checked) { S.lead = { id: 'L-482913', name: 'Riya Sharma', phone: '9876502168', qualification: P().elig.needsGrad ? QUALS[3] : QUALS[0] }; S.qual = P().elig.needsGrad ? 'Graduate' : '12th'; S.pct12 = 'Above 60%'; S.eligible = true; }
   $('#panel').hidden = true; $('#launcher').hidden = false; showStatus();
   applyPage(); window.scrollTo(0, 0); scheduleHello();
