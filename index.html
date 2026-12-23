@@ -342,6 +342,9 @@
       <option value="BBAP">Online BBA Plus</option>
     </select>
   </label>
+  <label class="hint">Flow
+    <select id="flowSel" aria-label="Chat flow"><option value="details">1 · Details first</option><option value="questions">2 · Questions first</option></select>
+  </label>
   <label class="hint"><input type="checkbox" id="knownT"><span class="toggle"></span>Returning visitor</label>
   <span class="spacer"></span>
   <span class="hint tip" style="opacity:.7">Test OTP: any 4 digits · 1111 = wrong code</span>
@@ -382,7 +385,7 @@
   <div class="progress" id="progress" role="progressbar" aria-label="Getting started" aria-valuemin="1" aria-valuemax="6"><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <div class="stream" id="stream" aria-live="polite"></div>
   <div class="composer" id="bar">
-    <div class="lockbar" id="lockbar"><span data-icon="lock" style="display:grid"></span>Answer above to start chatting</div>
+    <div class="lockbar" id="lockbar"><span data-icon="lock" style="display:grid"></span><span id="lockT">Answer above to start chatting</span></div>
     <form id="composer" novalidate><span class="cc" aria-hidden="true">+91</span><span class="otp-boxes" id="otpBoxes" aria-hidden="true"><i></i><i></i><i></i><i></i></span><input id="msg" placeholder="Ask a question…" autocomplete="off" aria-label="Message"><button class="send" aria-label="Send"><span data-icon="send"></span></button></form>
     <div class="foot">You’re chatting with our admissions assistant</div>
   </div>
@@ -504,7 +507,7 @@ let S;
 // admin.html saves settings in this browser; its live preview sends them by message.
 const CFG_KEY = 'dyp-admin-config', EV_KEY = 'dyp-admin-events', PREVIEW = /[?&]preview=1/.test(location.search);
 const CFG_DEFAULT = { brand: '#9f1c34', brandDark: '#7d1428', name: 'Admissions assistant', helloTitle: 'Questions about {programme}?', helloText: 'I can help with fees, eligibility and admission.',
-  welcomeTitle: 'Hi there!', welcomeText: 'Let’s find the online degree that fits you.', side: 'right', blur: true, poses: true, callbackMins: 5, portal: 'https://admission-portal.dypatiledu.com/' };
+  welcomeTitle: 'Hi there!', welcomeText: 'Let’s find the online degree that fits you.', side: 'right', blur: true, poses: true, callbackMins: 5, portal: 'https://admission-portal.dypatiledu.com/', flow: 'details', askAfter: 3 };
 const readCfg = () => { try { return { ...CFG_DEFAULT, ...JSON.parse(localStorage.getItem(CFG_KEY) || '{}') }; } catch { return { ...CFG_DEFAULT }; } };
 let CFG = readCfg();
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -515,6 +518,7 @@ function applyConfig(c) {
   if (HEX.test(CFG.brandDark)) root.setProperty('--brand-dark', CFG.brandDark);
   document.body.classList.toggle('cfg-left', CFG.side === 'left');
   document.body.classList.toggle('cfg-noblur', !CFG.blur);
+  if ($('#flowSel')) $('#flowSel').value = CFG.flow === 'questions' ? 'questions' : 'details';
   document.querySelectorAll('.p-head .t b').forEach(b => { b.textContent = CFG.name; });
   document.querySelectorAll('.by[data-by="bot"] b').forEach(b => { b.textContent = CFG.name; });
   if (typeof scheduleHello === 'function' && $('#hello') && !$('#hello').hidden) fillHello();
@@ -536,7 +540,7 @@ addEventListener('storage', e => { if (e.key === CFG_KEY) applyConfig(readCfg())
 
 function freshState() {
   return { program: $('#pageSel').value, trigger: null, opened: false, lead: null, qual: null, pct12: null, pct10ok: null, eligible: null,
-    intents: [], unanswered: [], ask: null, draft: {}, chat: [] };
+    intents: [], unanswered: [], ask: null, draft: {}, chat: [], asked: 0, gated: false, after: null };
 }
 S = freshState();
 const P = () => PROGRAMS[S.program];
@@ -633,7 +637,7 @@ function chips(list) {
   list.forEach(([label, fn, icon]) => {
     const b = document.createElement('button'); b.className = 'chip';
     b.innerHTML = (icon ? I[icon] : '') + '<span></span>'; b.querySelector('span').textContent = label;
-    b.onclick = () => { me(label); fn(); };
+    b.onclick = async () => { me(label); const counts = !wrap.classList.contains('programs') && fn !== changeProgram && fn !== menuChips; await fn(); if (counts) afterAnswer(); };
     wrap.appendChild(b);
   });
   return add(wrap);
@@ -643,8 +647,8 @@ async function noDetails() {
   chips([['Talk to a counsellor', topicCounsellor, 'phone'], ['Documents needed', topicDocs, 'doc'], ['Change programme', changeProgram, 'refresh']]);
 }
 function menuChips(exclude) {
-  if (!P().fee) return chips([['Continue my application', applyNow, 'check'], ['Talk to a counsellor', topicCounsellor, 'phone'], ['Documents needed', topicDocs, 'doc'], ['Change programme', changeProgram, 'refresh']].filter(c => c[1] !== exclude));
-  const all = [['Continue my application', applyNow, 'check'], ['Fees & EMI', topicFees, 'rupee'], ['Am I eligible?', topicElig, 'check'], ['Syllabus', topicSyllabus, 'book'],
+  if (!P().fee) return chips([[S.lead ? 'Continue my application' : 'Start my application', applyNow, 'check'], ['Talk to a counsellor', topicCounsellor, 'phone'], ['Documents needed', topicDocs, 'doc'], ['Change programme', changeProgram, 'refresh']].filter(c => c[1] !== exclude));
+  const all = [[S.lead ? 'Continue my application' : 'Start my application', applyNow, 'check'], ['Fees & EMI', topicFees, 'rupee'], ['Am I eligible?', topicElig, 'check'], ['Syllabus', topicSyllabus, 'book'],
     ['PwC & certifications', topicCerts, 'award'], ['Careers & salary', topicCareers, 'brief'], ['Documents needed', topicDocs, 'doc'], ['Change programme', changeProgram, 'refresh'], ['Talk to a counsellor', topicCounsellor, 'phone']].filter(c => c[1] !== topicCerts || P().pwc);
   if (!P().pwc) all.splice(3, 0, ['Included certifications', topicCerts, 'award']);
   if (!exclude) { const w = chips(all); w.classList.add('topics'); w.querySelectorAll('.chip').forEach(b => b.insertAdjacentHTML('beforeend', I.dot)); return scroll(); }
@@ -658,7 +662,7 @@ async function openChat(trigger) {
   if (S.opened) return;
   S.opened = true; S.trigger = trigger;
   crm('chat_opened', { trigger, returning_visitor: !!S.lead });
-  if (!S.lead) return startIntro();
+  if (!S.lead) return CFG.flow === 'questions' ? startOpen() : startIntro();
   welcome(`Welcome back, ${esc(first())}!`, 'Good to see you again.');
   await bot(`<p>You were looking at <b>${esc(P().name)}</b>${S.eligible ? ', and you’re eligible for it' : ''}. Shall we carry on from there?</p>`);
   chips([['Continue my application', applyNow, 'check'], ['Fees & EMI', topicFees, 'rupee']]);
@@ -724,7 +728,34 @@ function setAsk(step) {
   $('#progress').querySelectorAll('i').forEach((b, k) => b.classList.toggle('on', a && k < a.n));
   if (a) $('#progress').setAttribute('aria-valuenow', a.n);
 }
+/* ---------------- Flow 2: questions first, details after a few answers ---------------- */
+const GUEST = () => !S.lead && CFG.flow === 'questions';
+const askAfter = () => Math.max(1, Math.min(10, +CFG.askAfter || 3));
+async function startOpen() {
+  crm('intro_started', { flow: 'questions_first', ask_details_after: askAfter() });
+  welcome(esc(CFG.welcomeTitle), 'Ask me anything about our online degrees.');
+  await bot(`<p>I’m the D Y Patil Online assistant. Ask me anything about <b>${esc(P().name)}</b>: fees, eligibility, syllabus or careers.</p><p>Type your question, or pick a topic:</p>`, { delay: 500 });
+  menuChips();
+}
+// Counts what the visitor asked; once they've had a few answers, ask for their details.
+function afterAnswer() {
+  if (!GUEST() || S.ask || S.gated) return;
+  S.asked++;
+  crm('guest_question_count', { asked: S.asked, ask_details_after: askAfter() });
+  if (S.asked >= askAfter()) needLead(null, 'limit');
+}
+// Something that needs a lead (apply, counsellor, WhatsApp): take the details first, then do it.
+async function needLead(then, why) {
+  if (S.lead) return then && then();
+  S.after = then; S.gated = true; freezeChips(); $('#lockT').textContent = 'Answer above to keep chatting';
+  crm('details_requested', { reason: why, questions_asked: S.asked });
+  await bot(why === 'limit'
+    ? `<p>Happy to keep helping! Before we go on, let me save your details. Then I can check your eligibility, and a counsellor can follow up if you need one.</p>`
+    : `<p>Sure! I’ll just need a few details first. It takes under a minute.</p>`);
+  return askPhone('What’s your phone number? I’ll text you a 4-digit code to confirm it.', 0, ['Quick details', 'Takes under a minute.']);
+}
 async function startIntro() {
+  $('#lockT').textContent = 'Answer above to start chatting';
   crm('intro_started'); welcome(esc(CFG.welcomeTitle), esc(CFG.welcomeText));
   return askPhone('I’m the D Y Patil Online assistant. I can help with fees, eligibility and admission.</p><p>First, what’s your phone number? I’ll text you a 4-digit code to confirm it.', 500);
 }
@@ -789,9 +820,10 @@ async function switchProgram(k, how, next) {
   next ? next() : menuChips();
 }
 
-async function askPhone(lead, delay) {
+async function askPhone(lead, delay, head) {
   setAsk('phone'); const st = S;
-  poseStep('wave', delay ? esc(CFG.welcomeTitle) : 'Let’s try again', delay ? esc(CFG.welcomeText) : 'Which number should I use?');
+  const [t, x] = head || (delay ? [esc(CFG.welcomeTitle), esc(CFG.welcomeText)] : ['Let’s try again', 'Which number should I use?']);
+  poseStep('wave', t, x);
   await bot(`<p>${lead}</p><p class="note">By continuing, you agree to our privacy policy and to hear from us about admissions by call, SMS, WhatsApp or email.</p>`, { delay });
   placeField(st, 'phone');
 }
@@ -813,7 +845,9 @@ async function finishIntro(text) {
   setAsk(null); const st = S; lastPose = null;
   pose('cheer', `You’re all set, ${esc(first())}!`, 'Your profile is ready.');
   await bot(`<p>${text}</p>`);
-  if (S === st) menuChips();
+  if (S !== st) return;
+  const then = S.after; S.after = null;
+  then ? then() : menuChips();
 }
 // Checks the field first: a mistake shows under the field, a good answer becomes a chat bubble.
 function answerIntro(v) {
@@ -875,7 +909,7 @@ async function topicElig() {
   track('eligibility');
   if (!P().fee) return noDetails();
   if (S.eligible !== null) return eligResult();
-  const known = QUALS.indexOf(S.lead.qualification), pg = P().elig.needsGrad;
+  const known = QUALS.indexOf(S.lead && S.lead.qualification), pg = P().elig.needsGrad;
   if (known >= 3) return pg ? qGrad() : q12('Graduate');
   if (known === 1 && pg) return qFinal();
   if (pg && known >= 0) { S.qual = '12th or diploma'; return decide(false, null); }
@@ -935,7 +969,7 @@ async function decide(ok12, ok10) {
 async function eligResult() {
   const e = P().elig;
   if (S.eligible) {
-    await bot(`<p>Good news, ${esc(first())}! You can apply.</p>`);
+    await bot(`<p>Good news${S.lead ? `, ${esc(first())}` : ''}! You can apply.</p>`);
     const c = card(`<div class="card-h"><span class="ic">${I.check}</span>You’re eligible for ${esc(P().name)}</div>
       <div class="card-b"><ul class="list">
         <li>${I.check}<span><b>${esc(S.qual)}</b> · ${esc(S.pct12 || '')} meets the ${e.needsGrad || (S.qual === 'Diploma' ? e.needsDiploma : e.needs12)}% minimum</span></li>
@@ -1057,6 +1091,7 @@ async function topicApprovals() {
 // on their phone number. The chat has already created the lead, so it sends them there.
 const portalUrl = () => /^https:\/\//.test(CFG.portal) ? CFG.portal : CFG_DEFAULT.portal;
 async function applyNow() {
+  if (!S.lead) return needLead(applyNow, 'apply');
   track('apply');
   crm('application_started', { lead_id: S.lead.id, next_step: 'admission_portal' });
   await bot(`<p>Great choice, ${esc(first())}! Your details are saved, so the rest takes just a few minutes on our admission portal.</p>`);
@@ -1078,6 +1113,7 @@ const REQUEST_COPY = {
   result_reminder: 'Done. We’ll message you when the next session opens.',
 };
 async function sendAsset(intent) {
+  if (!S.lead) return needLead(() => sendAsset(intent), 'asset_' + intent);
   track('request_' + intent);
   crm(intent === 'result_reminder' ? 'reminder_set' : 'asset_sent', { lead_id: S.lead.id, asset: intent, channel: 'whatsapp' });
   await bot(`<p>${REQUEST_COPY[intent]} What else would you like to know?</p>`);
@@ -1086,6 +1122,7 @@ async function sendAsset(intent) {
 
 /* ---------------- Counsellor callback: no live chat, just a promise to reach out ---------------- */
 async function topicCounsellor() {
+  if (!S.lead) return needLead(topicCounsellor, 'counsellor');
   track('counsellor');
   const to = `<b class="nb">${maskPhone(S.lead.phone)}</b>`;
   if (S.callback) await bot(`<p>Your request is already in. A counsellor will reach out to you on ${to} shortly.</p>`);
@@ -1097,6 +1134,7 @@ async function topicCounsellor() {
   menuChips(topicCounsellor);
 }
 async function goWhatsApp() {
+  if (!S.lead) return needLead(goWhatsApp, 'whatsapp');
   crm('moved_to_whatsapp', { lead_id: S.lead && S.lead.id });
   await bot('<p>Let’s continue on WhatsApp. Our admissions team will have this chat.</p>');
   card(`<div class="card-b" style="display:flex;gap:10px;align-items:center"><span style="flex:1;color:var(--ink-2)">wa.me link with a pre-filled message: “${esc(P().short)}, ref ${S.lead ? S.lead.id : 'new'}”</span><button class="cta wa">${I.wa}Open</button></div>`);
@@ -1123,9 +1161,13 @@ $('#composer').onsubmit = async e => {
   // Nothing but the requested field is accepted until the details are in.
   if (S.ask) { clearTimeout(otpTimer); if ($('.field')) answerIntro(v); return; }
   $('#msg').value = ''; me(v);
+  await routeText(v);
+  afterAnswer();
+};
+async function routeText(v) {
   const hit = RULES.find(([re]) => re.test(v)), k = detectProgram(v);
   if (/(change|switch|other|another|different|all|list|which)\b.*(program|course|degree)/i.test(v) && !k) return changeProgram();
-  if (ANSWER_API && S.lead) {
+  if (ANSWER_API && (S.lead || GUEST())) {
     // Requests to do something stay with the flow; questions go to the model.
     const act = ACTIONS.find(([re]) => re.test(v));
     if (act) return act[1]();
@@ -1144,11 +1186,11 @@ $('#composer').onsubmit = async e => {
   if (k && !hit) return switchProgram(k, 'typed');
   if (hit) return hit[1]();
   return unanswered(v);
-};
+}
 async function unanswered(v) {
   S.unanswered.push(v); crm('unanswered_question', { text: v });
   await bot('<p>I’m not sure about that one, and I don’t want to guess. A counsellor can give you the right answer.</p>');
-  chips([['Talk to a counsellor', topicCounsellor, 'phone'], ['Show me the main topics', () => menuChips()]]);
+  chips([['Talk to a counsellor', topicCounsellor, 'phone'], ['Show me the main topics', menuChips]]);
 }
 
 /* ---------------- Model answers from the website ---------------- */
@@ -1183,7 +1225,7 @@ async function askModel(v, k, hit) {
     const r = await fetch(ANSWER_API + '/ask', {
       method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(20000),
       // Only what helps answer the question. No name, phone or email leaves the page.
-      body: JSON.stringify({ question: v, program: S.program, qualification: S.lead.qualification || S.qual || null, history: S.chat.slice(-4) }),
+      body: JSON.stringify({ question: v, program: S.program, qualification: (S.lead && S.lead.qualification) || S.qual || null, history: S.chat.slice(-4) }),
     });
     if (r.ok) res = await r.json();
   } catch (e) { res = null; }
@@ -1263,6 +1305,7 @@ function applyPage() {
 }
 function reset() {
   dockForm(); stream.innerHTML = ''; crmBox().innerHTML = '<div style="color:#888">No events yet. Open the chat to start.</div>';
+  CFG.flow = $('#flowSel').value;
   S = freshState(); setAsk(null); $('#panel').classList.remove('big'); SID = Math.random().toString(36).slice(2, 10);
   clearTimeout(poseTimer); lastPose = null; delete $('#panel').dataset.pose; $('.p-head .av').innerHTML = I.avatarFace;
   if ($('#knownT').checked) { S.lead = { id: 'L-482913', name: 'Riya Sharma', phone: '9876502168', qualification: P().elig.needsGrad ? QUALS[3] : QUALS[0] }; S.qual = P().elig.needsGrad ? 'Graduate' : '12th'; S.pct12 = 'Above 60%'; S.eligible = true; }
@@ -1275,7 +1318,7 @@ const isMobileView = () => document.body.classList.contains('mobile');
 function syncPhone() {
   const w = $('#phoneFrame').contentWindow, d = w.document;
   if (!w.reset) return;
-  d.getElementById('pageSel').value = $('#pageSel').value; d.getElementById('knownT').checked = $('#knownT').checked; w.reset();
+  d.getElementById('pageSel').value = $('#pageSel').value; d.getElementById('knownT').checked = $('#knownT').checked; d.getElementById('flowSel').value = $('#flowSel').value; w.reset();
 }
 function fitPhone() { $('#phone').style.zoom = Math.min(1, ($('#stage').clientHeight - 28) / 868); }
 function setView(mobile) {
@@ -1292,6 +1335,7 @@ window.addEventListener('resize', () => { if (isMobileView()) window.innerWidth 
 $('#resetBtn').onclick = refresh;
 $('#pageSel').onchange = refresh;
 $('#knownT').onchange = refresh;
+$('#flowSel').onchange = refresh;
 if (INNER) document.body.classList.add('inner');
 applyConfig(CFG);
 if (PREVIEW) document.body.classList.add('preview');

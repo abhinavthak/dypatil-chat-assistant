@@ -210,7 +210,7 @@
   <a class="nav" href="#dashboard" data-tab="dashboard"><span data-i="chart"></span>Dashboard</a>
   <a class="nav" href="#knowledge" data-tab="knowledge"><span data-i="book"></span>Knowledge base</a>
   <a class="nav" href="#principles" data-tab="principles"><span data-i="compass"></span>Guiding principles</a>
-  <a class="nav" href="#appearance" data-tab="appearance"><span data-i="brush"></span>Appearance</a>
+  <a class="nav" href="#appearance" data-tab="appearance"><span data-i="brush"></span>Appearance and flow</a>
   <div class="grow"></div>
   <a class="nav out" href="index.html" target="_blank" rel="noopener"><span data-i="ext"></span>Open the chat</a>
   <p class="note">Prototype. Changes are saved in this browser only, and the chat in this browser uses them.</p>
@@ -355,7 +355,7 @@
   <!-- ============ Appearance ============ -->
   <section id="tab-appearance" data-page hidden>
     <div class="top">
-      <div><h1>Appearance</h1><p>Colours, position and wording of the chat on the website.</p></div>
+      <div><h1>Appearance and flow</h1><p>Colours, chat flow, position and wording of the chat on the website.</p></div>
       <div class="sp"></div>
       <span class="saved" id="apSaved" hidden><span data-i="check"></span>Published</span>
       <button class="btn" id="apReset">Restore defaults</button>
@@ -376,6 +376,14 @@
             <div class="color"><input type="color" id="apDark" aria-label="Pick dark shade"><input type="text" id="apDarkHex" maxlength="7" spellcheck="false"></div>
             <label class="check" style="margin-top:8px"><input type="checkbox" id="apAutoDark" checked> Work it out from the main colour</label>
           </div>
+        </div>
+        <div class="card mt">
+          <h2>Chat flow</h2><p class="sub">When the assistant asks for the visitor's details.</p>
+          <div class="steps" id="apFlow">
+            <label class="step" style="cursor:pointer"><input type="radio" name="flow" value="details" style="accent-color:var(--brand)"><div><b>Flow 1 · Details first</b><span class="d">Phone, code, name, email, qualification and programme before any questions. Every chat becomes a lead.</span></div></label>
+            <label class="step" style="cursor:pointer"><input type="radio" name="flow" value="questions" style="accent-color:var(--brand)"><div><b>Flow 2 · Questions first</b><span class="d">Visitors ask freely, then the assistant asks for their details. Applying, a counsellor or WhatsApp ask for details straight away.</span></div></label>
+          </div>
+          <div class="field" id="apAfterF" style="margin:14px 0 0"><label class="f" for="apAfter">Ask for details after this many answers</label><input type="number" id="apAfter" min="1" max="10" style="max-width:120px"></div>
         </div>
         <div class="card mt">
           <h2>Layout and motion</h2>
@@ -570,7 +578,7 @@ function drawDash() {
   const tagCls = s => s === 'Not answered' ? 'pill bad' : s === 'General knowledge' ? 'pill warn' : 'pill';
   $('#topQ').innerHTML = tq.length ? `<table><thead><tr><th>Question</th><th>Answered by</th><th class="n">Times</th></tr></thead><tbody>${tq.map(x => `<tr><td>${esc(x.q)}</td><td><span class="${tagCls(x.s)}">${x.s}</span></td><td class="n">${fmt(x.n)}</td></tr>`).join('')}</tbody></table>` : '<p class="empty">No questions yet.</p>';
   // Recent local activity
-  const NAMES = { chat_opened: 'Opened the chat', otp_sent: 'Entered a phone number', lead_created: 'Lead created', program_selected: 'Chose a programme', admission_portal_opened: 'Went to the admission portal', application_started: 'Saw the portal steps', callback_requested: 'Asked for a counsellor', question_answered: 'Question answered', answer_not_on_site: 'Question not answered', intent_viewed: 'Viewed a topic', greeting_shown: 'Saw the greeting bubble', otp_failed: 'Entered a wrong code' };
+  const NAMES = { chat_opened: 'Opened the chat', otp_sent: 'Entered a phone number', lead_created: 'Lead created', program_selected: 'Chose a programme', admission_portal_opened: 'Went to the admission portal', application_started: 'Saw the portal steps', callback_requested: 'Asked for a counsellor', question_answered: 'Question answered', answer_not_on_site: 'Question not answered', intent_viewed: 'Viewed a topic', greeting_shown: 'Saw the greeting bubble', otp_failed: 'Entered a wrong code', details_requested: 'Asked for details (Flow 2)' };
   const rec = load(EV_KEY, []).filter(e => NAMES[e.e]).slice(-8).reverse();
   $('#recent').innerHTML = rec.length ? `<table><tbody>${rec.map(e => `<tr><td class="muted" style="white-space:nowrap">${new Date(e.t).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</td><td>${NAMES[e.e]}${e.q ? `<div class="path">${esc(e.q)}</div>` : ''}${e.i && e.e === 'intent_viewed' ? `<div class="path">${esc(e.i)}</div>` : ''}</td><td class="muted">${esc(PROGS[e.p] || '')}</td></tr>`).join('')}</tbody></table>
     <p class="help"><button class="btn ghost" id="clearEv" style="padding:4px 0">Clear my demo activity</button></p>` : `<p class="empty">Nothing yet. <a href="index.html" target="_blank" rel="noopener">Open the chat</a>, go through it, then come back here.</p>`;
@@ -772,7 +780,7 @@ $('#prReset').onclick = () => { PR = structuredClone(PR_DEFAULT); drawPrinciples
 
 /* ================================================================ Appearance */
 const CFG_DEFAULT = { brand: '#9f1c34', brandDark: '#7d1428', name: 'Admissions assistant', helloTitle: 'Questions about {programme}?', helloText: 'I can help with fees, eligibility and admission.',
-  welcomeTitle: 'Hi there!', welcomeText: 'Let’s find the online degree that fits you.', side: 'right', blur: true, poses: true, callbackMins: 5, portal: 'https://admission-portal.dypatiledu.com/', autoDark: true };
+  welcomeTitle: 'Hi there!', welcomeText: 'Let’s find the online degree that fits you.', side: 'right', blur: true, poses: true, callbackMins: 5, portal: 'https://admission-portal.dypatiledu.com/', autoDark: true, flow: 'details', askAfter: 3 };
 let AP = { ...CFG_DEFAULT, ...load(CFG_KEY, {}) };
 const PRESETS = [['#9f1c34', 'D Y Patil maroon'], ['#1f3a8a', 'Navy'], ['#0f766e', 'Teal'], ['#6b21a8', 'Purple'], ['#c2410c', 'Burnt orange'], ['#1f1f23', 'Charcoal']];
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -785,6 +793,8 @@ function drawAppearance() {
   $('#presets').innerHTML = PRESETS.map(([h, n]) => `<button style="background:${h}" data-c="${h}" title="${n}" aria-label="${n}" aria-pressed="${h.toLowerCase() === AP.brand.toLowerCase()}"></button>`).join('');
   $$('#apSide button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === AP.side));
   $('#apBlur').checked = AP.blur; $('#apPoses').checked = AP.poses;
+  $$('#apFlow input').forEach(i => { i.checked = i.value === AP.flow; }); $('#apAfterF').hidden = AP.flow !== 'questions';
+  if (document.activeElement.id !== 'apAfter') $('#apAfter').value = AP.askAfter;
   [['apName', 'name'], ['apHelloTitle', 'helloTitle'], ['apHelloText', 'helloText'], ['apWelcomeTitle', 'welcomeTitle'], ['apWelcomeText', 'welcomeText'], ['apPortal', 'portal'], ['apMins', 'callbackMins']].forEach(([i, k]) => { if (document.activeElement.id !== i) $('#' + i).value = AP[k]; });
   const r = ratio(AP.brand, '#ffffff'), okc = r >= 4.5;
   $('#contrast').innerHTML = `<span class="chip" style="background:${AP.brand}">White text</span><span class="${okc ? 'pill ok' : 'pill bad'}">${okc ? I.check : I.info}${r.toFixed(1)}:1 ${okc ? 'Easy to read' : 'Too light for white text. Pick a darker colour.'}</span>`;
@@ -801,6 +811,8 @@ $('#presets').addEventListener('click', e => { const b = e.target.closest('[data
 $('#apSide').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setAP('side', b.dataset.v); });
 $('#apBlur').addEventListener('change', e => setAP('blur', e.target.checked));
 $('#apPoses').addEventListener('change', e => setAP('poses', e.target.checked));
+$('#apFlow').addEventListener('change', e => { setAP('flow', e.target.value); $('#pv').src = 'index.html?preview=1&t=' + Date.now(); });
+$('#apAfter').addEventListener('input', e => setAP('askAfter', Math.max(1, Math.min(10, +e.target.value || 3))));
 [['apName', 'name'], ['apHelloTitle', 'helloTitle'], ['apHelloText', 'helloText'], ['apWelcomeTitle', 'welcomeTitle'], ['apWelcomeText', 'welcomeText'], ['apPortal', 'portal'], ['apMins', 'callbackMins']].forEach(([i, k]) =>
   $('#' + i).addEventListener('input', e => setAP(k, k === 'callbackMins' ? Math.max(1, Math.min(120, +e.target.value || 5)) : e.target.value)));
 function cleanCfg() {
