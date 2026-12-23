@@ -389,6 +389,7 @@
           <h2>Layout and motion</h2>
           <div class="toggle-row" style="padding-top:12px"><div><b>Position</b><span class="d">Where the chat button sits on the page.</span></div><div class="seg" id="apSide"><button data-v="left">Left</button><button data-v="right">Right</button></div></div>
           <div class="toggle-row"><div><b>Blur the page behind the chat</b><span class="d">Keeps attention on the conversation while it's open.</span></div><label class="switch"><input type="checkbox" id="apBlur"><span></span></label></div>
+          <div class="toggle-row"><div><b>Ping sound</b><span class="d">A soft chime when a reply arrives while the visitor looked away, after a slow answer, or when the greeting comes back. Visitors can mute it in the chat header.</span></div><label class="switch"><input type="checkbox" id="apSound"><span></span></label></div>
           <div class="toggle-row"><div><b>Counsellor poses</b><span class="d">She changes pose at each step, and on the chat button while it's closed.</span></div><label class="switch"><input type="checkbox" id="apPoses"><span></span></label></div>
         </div>
         <div class="card mt">
@@ -780,7 +781,7 @@ $('#prReset').onclick = () => { PR = structuredClone(PR_DEFAULT); drawPrinciples
 
 /* ================================================================ Appearance */
 const CFG_DEFAULT = { brand: '#9f1c34', brandDark: '#7d1428', name: 'Admissions assistant', helloTitle: 'Questions about {programme}?', helloText: 'I can help with fees, eligibility and admission.',
-  welcomeTitle: 'Hi there!', welcomeText: 'Let’s find the online degree that fits you.', side: 'right', blur: true, poses: true, callbackMins: 5, portal: 'https://admission-portal.dypatiledu.com/', autoDark: true, flow: 'details', askAfter: 3 };
+  welcomeTitle: 'Hi there!', welcomeText: 'Let’s find the online degree that fits you.', side: 'right', blur: true, poses: true, callbackMins: 5, portal: 'https://admission-portal.dypatiledu.com/', autoDark: true, flow: 'details', askAfter: 3, sound: true };
 let AP = { ...CFG_DEFAULT, ...load(CFG_KEY, {}) };
 const PRESETS = [['#9f1c34', 'D Y Patil maroon'], ['#1f3a8a', 'Navy'], ['#0f766e', 'Teal'], ['#6b21a8', 'Purple'], ['#c2410c', 'Burnt orange'], ['#1f1f23', 'Charcoal']];
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -792,7 +793,7 @@ function drawAppearance() {
   $('#apAutoDark').checked = AP.autoDark !== false; $('#apDark').disabled = $('#apDarkHex').disabled = $('#apAutoDark').checked;
   $('#presets').innerHTML = PRESETS.map(([h, n]) => `<button style="background:${h}" data-c="${h}" title="${n}" aria-label="${n}" aria-pressed="${h.toLowerCase() === AP.brand.toLowerCase()}"></button>`).join('');
   $$('#apSide button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === AP.side));
-  $('#apBlur').checked = AP.blur; $('#apPoses').checked = AP.poses;
+  $('#apBlur').checked = AP.blur; $('#apPoses').checked = AP.poses; $('#apSound').checked = AP.sound !== false;
   $$('#apFlow input').forEach(i => { i.checked = i.value === AP.flow; }); $('#apAfterF').hidden = AP.flow !== 'questions';
   if (document.activeElement.id !== 'apAfter') $('#apAfter').value = AP.askAfter;
   [['apName', 'name'], ['apHelloTitle', 'helloTitle'], ['apHelloText', 'helloText'], ['apWelcomeTitle', 'welcomeTitle'], ['apWelcomeText', 'welcomeText'], ['apPortal', 'portal'], ['apMins', 'callbackMins']].forEach(([i, k]) => { if (document.activeElement.id !== i) $('#' + i).value = AP[k]; });
@@ -811,6 +812,7 @@ $('#presets').addEventListener('click', e => { const b = e.target.closest('[data
 $('#apSide').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setAP('side', b.dataset.v); });
 $('#apBlur').addEventListener('change', e => setAP('blur', e.target.checked));
 $('#apPoses').addEventListener('change', e => setAP('poses', e.target.checked));
+$('#apSound').addEventListener('change', e => setAP('sound', e.target.checked));
 $('#apFlow').addEventListener('change', e => { setAP('flow', e.target.value); $('#pv').src = 'index.html?preview=1&t=' + Date.now(); });
 $('#apAfter').addEventListener('input', e => setAP('askAfter', Math.max(1, Math.min(10, +e.target.value || 3))));
 [['apName', 'name'], ['apHelloTitle', 'helloTitle'], ['apHelloText', 'helloText'], ['apWelcomeTitle', 'welcomeTitle'], ['apWelcomeText', 'welcomeText'], ['apPortal', 'portal'], ['apMins', 'callbackMins']].forEach(([i, k]) =>

@@ -373,6 +373,7 @@
     <div class="av" data-icon="avatarFace"></div>
     <div class="t"><b>Admissions assistant</b><span id="status"></span></div>
     <button class="icon-btn" id="menuBtn" aria-label="Menu"><span data-icon="dots"></span></button>
+    <button class="icon-btn" id="soundBtn" aria-label="Mute sounds" aria-pressed="false"><span data-icon="sound"></span></button>
     <button class="icon-btn" id="sizeBtn" aria-label="Expand" aria-pressed="false"><span data-icon="expand"></span></button>
     <button class="icon-btn" id="closeBtn" aria-label="Minimise"><span data-icon="down"></span></button>
   </div>
@@ -402,6 +403,8 @@ const I = {
   chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5Z" fill="currentColor" fill-opacity=".16"/><path d="M8.5 9.5h7M8.5 12.5h4"/></svg>',
   spark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3c.6 4.4 2.6 6.4 7 7-4.4.6-6.4 2.6-7 7-.6-4.4-2.6-6.4-7-7 4.4-.6 6.4-2.6 7-7Z" fill="currentColor" fill-opacity=".16"/><path d="M18.5 15.5c.3 1.8 1 2.6 2.5 3-1.5.3-2.2 1.1-2.5 2.5-.3-1.4-1-2.2-2.5-2.5 1.5-.4 2.2-1.2 2.5-3Z"/></svg>',
   dots: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5.5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="18.5" r="1.7"/></svg>',
+  sound: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4Z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>',
+  muted: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4Z"/><path d="m16 10 4 4M20 10l-4 4"/></svg>',
   expand: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg>',
   down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>',
   send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5.500M6 11.500l6-6 6 6"/></svg>',
@@ -507,7 +510,7 @@ let S;
 // admin.html saves settings in this browser; its live preview sends them by message.
 const CFG_KEY = 'dyp-admin-config', EV_KEY = 'dyp-admin-events', PREVIEW = /[?&]preview=1/.test(location.search);
 const CFG_DEFAULT = { brand: '#9f1c34', brandDark: '#7d1428', name: 'Admissions assistant', helloTitle: 'Questions about {programme}?', helloText: 'I can help with fees, eligibility and admission.',
-  welcomeTitle: 'Hi there!', welcomeText: 'Let’s find the online degree that fits you.', side: 'right', blur: true, poses: true, callbackMins: 5, portal: 'https://admission-portal.dypatiledu.com/', flow: 'details', askAfter: 3 };
+  welcomeTitle: 'Hi there!', welcomeText: 'Let’s find the online degree that fits you.', side: 'right', blur: true, poses: true, callbackMins: 5, portal: 'https://admission-portal.dypatiledu.com/', flow: 'details', askAfter: 3, sound: true };
 const readCfg = () => { try { return { ...CFG_DEFAULT, ...JSON.parse(localStorage.getItem(CFG_KEY) || '{}') }; } catch { return { ...CFG_DEFAULT }; } };
 let CFG = readCfg();
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -518,6 +521,7 @@ function applyConfig(c) {
   if (HEX.test(CFG.brandDark)) root.setProperty('--brand-dark', CFG.brandDark);
   document.body.classList.toggle('cfg-left', CFG.side === 'left');
   document.body.classList.toggle('cfg-noblur', !CFG.blur);
+  if ($('#soundBtn')) $('#soundBtn').hidden = !CFG.sound;
   if ($('#flowSel')) $('#flowSel').value = CFG.flow === 'questions' ? 'questions' : 'details';
   document.querySelectorAll('.p-head .t b').forEach(b => { b.textContent = CFG.name; });
   document.querySelectorAll('.by[data-by="bot"] b').forEach(b => { b.textContent = CFG.name; });
@@ -588,12 +592,45 @@ function byline(who) {
   const n = add(el(`<div class="by" data-by="bot"><span class="mini">${I.avatarStill}</span><b>${esc(CFG.name)}</b></div>`));
   n.dataset.by = who;
 }
+/* ---------------- Ping: a soft two-note chime, made in the page (no audio file) ----------------
+   Only when it helps: a reply that arrives while the visitor looked away or after a long wait,
+   and the greeting bubble coming back. Browsers allow sound only after the visitor has used the page. */
+let audioCtx = null, lastPing = 0;
+const muted = () => { try { return localStorage.getItem('dyp-sound-muted') === '1'; } catch { return false; } };
+const quietDevice = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+function unlockAudio() {
+  if (audioCtx || !window.AudioContext && !window.webkitAudioContext) return;
+  try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch { audioCtx = null; }
+}
+['pointerdown', 'keydown', 'touchstart'].forEach(t => addEventListener(t, unlockAudio, { once: true, capture: true }));
+function ping(why) {
+  if (!CFG.sound || muted() || quietDevice() || !audioCtx || Date.now() - lastPing < 4000) return;
+  lastPing = Date.now();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const t0 = audioCtx.currentTime + 0.02, out = audioCtx.createGain();
+  out.gain.value = 0.9; out.connect(audioCtx.destination);
+  [[880, 0], [1318.5, 0.11]].forEach(([f, at]) => {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = 'sine'; o.frequency.value = f; o.connect(g); g.connect(out);
+    g.gain.setValueAtTime(0.0001, t0 + at);
+    g.gain.exponentialRampToValueAtTime(0.07, t0 + at + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + 0.32);
+    o.start(t0 + at); o.stop(t0 + at + 0.35);
+  });
+  crm('ping_played', { why });
+}
+const awayFromChat = () => document.hidden || !document.hasFocus() || $('#panel').hidden;
+function drawSoundBtn() {
+  const b = $('#soundBtn'), m = muted();
+  b.innerHTML = m ? I.muted : I.sound; b.setAttribute('aria-pressed', m); b.setAttribute('aria-label', m ? 'Turn sounds on' : 'Mute sounds'); b.title = m ? 'Sounds off' : 'Sounds on';
+}
 async function bot(html, { delay = 650 } = {}) {
   byline('bot');
   const typing = add(el('<div class="row"><div class="bubble"><span class="typing"><i></i><i></i><i></i></span></div></div>'));
   await wait(delay);
   typing.querySelector('.bubble').innerHTML = html;
   scroll();
+  if (awayFromChat()) ping('reply_while_away');
   return typing;
 }
 function me(text) { if (!S.ask) stream.querySelectorAll('.welcome.stick').forEach(w => w.classList.remove('stick')); freezeChips(); const n = add(el('<div class="row me"><div class="bubble"></div></div>')); n.dataset.by = 'me'; n.querySelector('.bubble').textContent = text; }
@@ -1220,7 +1257,7 @@ async function askModel(v, k, hit) {
   track('question');
   byline('bot');
   const row = add(el('<div class="row"><div class="bubble"><span class="typing"><i></i><i></i><i></i></span></div></div>'));
-  let res = null;
+  let res = null; const asked = Date.now();
   try {
     const r = await fetch(ANSWER_API + '/ask', {
       method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(20000),
@@ -1239,6 +1276,7 @@ async function askModel(v, k, hit) {
     return hit && TOPIC_CHIP.has(hit[1]) ? hit[1]() : unanswered(v);
   }
   row.querySelector('.bubble').innerHTML = answerHtml(res.answer);
+  if (Date.now() - asked > 2500 || awayFromChat()) ping('slow_answer');
   hydrateIcons(row); scroll();
   S.chat.push({ role: 'user', text: v }, { role: 'assistant', text: res.answer });
   crm('question_answered', { question: v, open: !!res.open, sources: (res.sources || []).map(s => s.url) });
@@ -1278,12 +1316,14 @@ function fillHello() { $('#helloTitle').textContent = CFG.helloTitle.replace(/\{
 function scheduleHello() {
   hideHello();
   fillHello();
-  helloTimer = setTimeout(() => { $('#hello').hidden = false; crm('greeting_shown'); }, 1500);
+  helloTimer = setTimeout(() => { $('#hello').hidden = false; crm('greeting_shown'); ping('greeting'); }, 1500);
 }
 $('#helloOpen').onclick = () => openChat('greeting_click');
 $('#helloX').onclick = () => { hideHello(); crm('greeting_dismissed'); };
 $('#closeBtn').onclick = () => { $('#panel').hidden = true; $('#launcher').hidden = false; $('#menu').hidden = true; };
 $('#scrim').onclick = () => $('#closeBtn').click();
+$('#soundBtn').onclick = () => { const m = !muted(); try { localStorage.setItem('dyp-sound-muted', m ? '1' : '0'); } catch {} drawSoundBtn(); crm('sound_' + (m ? 'muted' : 'unmuted')); if (!m) { lastPing = 0; unlockAudio(); ping('unmuted'); } };
+drawSoundBtn();
 $('#sizeBtn').onclick = e => { const big = $('#panel').classList.toggle('big'); e.currentTarget.setAttribute('aria-pressed', big); e.currentTarget.setAttribute('aria-label', big ? 'Shrink' : 'Expand'); };
 $('#menuBtn').onclick = () => $('#menu').hidden = !$('#menu').hidden;
 $('#menu').onclick = e => {
