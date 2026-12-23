@@ -218,7 +218,7 @@
 
 <main>
   <!-- ============ Dashboard ============ -->
-  <section id="dashboard" data-page>
+  <section id="tab-dashboard" data-page>
     <div class="top">
       <div><h1>Dashboard</h1><p>How visitors use the assistant, from first open to the admission portal.</p></div>
       <div class="sp"></div>
@@ -263,7 +263,7 @@
   </section>
 
   <!-- ============ Knowledge base ============ -->
-  <section id="knowledge" data-page hidden>
+  <section id="tab-knowledge" data-page hidden>
     <div class="top">
       <div><h1>Knowledge base</h1><p>What the assistant can quote. It reads dypatiledu.com and searches it to answer typed questions.</p></div>
       <div class="sp"></div>
@@ -308,7 +308,7 @@
   </section>
 
   <!-- ============ Guiding principles ============ -->
-  <section id="principles" data-page hidden>
+  <section id="tab-principles" data-page hidden>
     <div class="top">
       <div><h1>Guiding principles</h1><p>How the assistant speaks, what it must never say, and what it does when it doesn't know.</p></div>
       <div class="sp"></div>
@@ -353,7 +353,7 @@
   </section>
 
   <!-- ============ Appearance ============ -->
-  <section id="appearance" data-page hidden>
+  <section id="tab-appearance" data-page hidden>
     <div class="top">
       <div><h1>Appearance</h1><p>Colours, position and wording of the chat on the website.</p></div>
       <div class="sp"></div>
@@ -459,8 +459,8 @@ const CFG_KEY = 'dyp-admin-config', EV_KEY = 'dyp-admin-events', PR_KEY = 'dyp-a
 /* ---------------- Tabs ---------------- */
 function showTab() {
   const id = (location.hash || '#dashboard').slice(1);
-  const tab = document.getElementById(id) ? id : 'dashboard';
-  $$('[data-page]').forEach(s => { s.hidden = s.id !== tab; });
+  const tab = document.getElementById('tab-' + id) ? id : 'dashboard';
+  $$('[data-page]').forEach(s => { s.hidden = s.id !== 'tab-' + tab; });
   $$('.nav[data-tab]').forEach(a => a.dataset.tab === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   scrollTo(0, 0); requestAnimationFrame(() => scrollTo(0, 0));
   if (tab === 'knowledge') loadKb();
@@ -617,8 +617,8 @@ $('#range').addEventListener('click', e => { const b = e.target.closest('button'
 $('#progF').innerHTML = [['all', 'All programmes'], ...Object.keys(SHARE).map(k => [k, PROGS[k].replace('Online ', '')])].map(([k, l]) => `<button data-p="${k}" aria-pressed="${k === 'all'}">${l}</button>`).join('');
 $('#progF').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; dash.prog = b.dataset.p; $$('#progF button').forEach(x => x.setAttribute('aria-pressed', x === b)); drawDash(); });
 $('#sampleT').addEventListener('change', drawDash);
-addEventListener('resize', () => { if (!$('#dashboard').hidden) lineChart($('#dailyViz'), series()); });
-addEventListener('storage', e => { if (e.key === EV_KEY && !$('#dashboard').hidden) drawDash(); });
+addEventListener('resize', () => { if (!$('#tab-dashboard').hidden) lineChart($('#dailyViz'), series()); });
+addEventListener('storage', e => { if (e.key === EV_KEY && !$('#tab-dashboard').hidden) drawDash(); });
 
 /* ================================================================ Knowledge base */
 let KB = null, kbPage = 0;
@@ -749,7 +749,7 @@ function drawVersions() {
   $('#versions').innerHTML = v.slice().reverse().map((x, i) => `<div class="ver"><b>v${x.n}</b><span style="flex:1">${esc(x.note)}<span class="muted"> · ${new Date(x.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span></span>${i === 0 ? '<span class="pill ok">Live</span>' : ''}</div>`).join('');
 }
 function prChanged() { save(PR_KEY, { draft: PR, versions: prVersions() }); drawPrompt(); const s = $('#prSaved'); s.hidden = false; clearTimeout(s.t); s.t = setTimeout(() => { s.hidden = true; }, 1500); }
-$('#principles').addEventListener('input', e => {
+$('#tab-principles').addEventListener('input', e => {
   const t = e.target;
   if (t.dataset.r) { const [g, r] = t.dataset.r.split('.').map(Number); PR.groups[g].rules[r] = { t: t.value, on: ruleOn(PR.groups[g].rules[r]) }; grow(t); }
   else if (t.id === 'prTone') PR.tone = t.value; else if (t.id === 'prLen') PR.len = t.value; else if (t.id === 'prLang') PR.lang = t.value; else if (t.id === 'prFacts') PR.facts = t.value;
@@ -758,7 +758,7 @@ $('#principles').addEventListener('input', e => {
   else return;
   prChanged();
 });
-$('#principles').addEventListener('click', e => {
+$('#tab-principles').addEventListener('click', e => {
   const a = e.target.closest('[data-add]'), rm = e.target.closest('[data-rm]');
   if (a) { PR.groups[+a.dataset.add].rules.push({ t: '', on: true }); drawPrinciples(); prChanged(); const ts = $(`[data-g="${a.dataset.add}"]`).querySelectorAll('textarea'); ts[ts.length - 1].focus(); }
   if (rm) { const [g, r] = rm.dataset.rm.split('.').map(Number); PR.groups[g].rules.splice(r, 1); drawPrinciples(); prChanged(); }
@@ -829,7 +829,7 @@ function fitPreview() {
 }
 $('#pvMode').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; pvMode = b.dataset.v; $$('#pvMode button').forEach(x => x.setAttribute('aria-pressed', x === b)); fitPreview(); });
 $('#pvReload').onclick = () => { $('#pv').src = 'index.html?preview=1&t=' + Date.now(); };
-addEventListener('resize', () => { if (!$('#appearance').hidden) fitPreview(); });
+addEventListener('resize', () => { if (!$('#tab-appearance').hidden) fitPreview(); });
 
 /* ---------------- Start ---------------- */
 icons(); drawPrinciples(); drawAppearance(); showTab();
