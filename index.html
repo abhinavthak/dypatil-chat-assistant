@@ -77,6 +77,11 @@
   @keyframes hello { from { opacity: 0; transform: translateX(10px) scale(.94); } }
   .launcher .face { display: block; width: 84px; height: 84px; border-radius: 50%; overflow: hidden; border: 3px solid var(--brand); background: #fff; position: relative; }
   .launcher .face img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  /* While the chat is closed, the counsellor keeps changing poses */
+  .launcher .face img.lp { position: absolute; inset: 0; object-position: 50% 0; transform: scale(1.3); transform-origin: 50% 4%; opacity: 0; transition: opacity .45s ease; }
+  .launcher .face img.lp.on { opacity: 1; animation: lp-pop .55s cubic-bezier(.2,1.4,.4,1); }
+  @keyframes lp-pop { 0% { transform: scale(1.15) translateY(6px); } 100% { transform: scale(1.3); } }
+  @media (prefers-reduced-motion: reduce) { .launcher .face img.lp.on { animation: none; } }
   .launcher::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--brand); animation: ring 2.4s ease-out infinite; }
   @keyframes ring { 0% { transform: scale(.96); opacity: .5; } 80%, 100% { transform: scale(1.32); opacity: 0; } }
   @media (max-width: 520px) { .launcher { right: 14px; bottom: 14px; } .hello { right: 108px; bottom: 22px; width: min(228px, calc(100vw - 122px)); } }
@@ -1163,6 +1168,21 @@ function maskPhone(p) { return '+91 ' + p.slice(0, 2) + '••••' + p.slice
 
 /* ---------------- Wiring ---------------- */
 $('#launcher').onclick = () => openChat('launcher_click');
+const IDLE_POSES = ['wave', 'thumbs', 'phone', 'point', 'think', 'mail', 'cheer'];
+let idleTimer, idleN = 0;
+function idlePoses() {
+  const f = $('#launcher .face'); preloadPoses(); clearInterval(idleTimer); idleN = 0;
+  f.innerHTML = `<img class="lp on" src="${poseSrc(IDLE_POSES[0])}" alt="" draggable="false"><img class="lp" alt="" draggable="false">`;
+  idleTimer = setInterval(async () => {
+    if (document.hidden || $('#launcher').hidden) return;
+    idleN = (idleN + 1) % IDLE_POSES.length;
+    const imgs = [...f.querySelectorAll('img')], next = imgs.find(i => !i.classList.contains('on')), cur = imgs.find(i => i !== next);
+    next.src = poseSrc(IDLE_POSES[idleN]);
+    try { await next.decode(); } catch { return; }
+    next.classList.add('on'); cur.classList.remove('on');
+  }, 2600);
+}
+idlePoses();
 /* Text box beside the avatar: appears shortly after load, stays until opened or dismissed */
 let helloTimer;
 function hideHello() { clearTimeout(helloTimer); $('#hello').hidden = true; }
