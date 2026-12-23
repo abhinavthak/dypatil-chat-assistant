@@ -175,6 +175,20 @@
   .ver:first-child { border-top: 0; }
   .ver b { font-weight: 600; }
 
+  /* Global settings and page overrides */
+  .scopes { display: flex; flex-wrap: wrap; gap: 8px; }
+  .scopes button { border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 7px 12px; font-size: 13px; font-weight: 500; color: var(--ink-2); display: inline-flex; gap: 7px; align-items: center; }
+  .scopes button[aria-pressed="true"] { border-color: var(--brand); background: var(--brand-tint); color: var(--brand); }
+  .scopes .n { font-size: 11px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--brand); color: #fff; display: inline-grid; place-items: center; }
+  .scopes .sep { width: 1px; background: var(--line); margin: 2px 2px; }
+  [data-k].ovr { box-shadow: -3px 0 0 var(--brand); border-radius: 2px; }
+  .card[data-k].ovr { box-shadow: inset 3px 0 0 var(--brand); }
+  .otag { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; font-size: 11.5px; font-weight: 500; vertical-align: 1px; }
+  .otag.inh { color: var(--ink-3); font-weight: 400; }
+  .otag.set { color: var(--brand); }
+  .otag button { border: 0; background: none; padding: 0; color: var(--ink-2); text-decoration: underline; font-size: 11.5px; }
+  .scope-page .top h1::after { content: attr(data-scope); margin-left: 10px; font-size: 13px; font-weight: 500; color: var(--brand); background: var(--brand-tint); padding: 3px 10px; border-radius: 99px; vertical-align: 4px; }
+
   /* Appearance */
   .swatches { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
   .swatches button { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--line); }
@@ -363,21 +377,26 @@
     </div>
     <div class="grid" style="grid-template-columns: minmax(300px, 400px) 1fr; align-items: start">
       <div>
-        <div class="card">
+        <div class="card scope-card">
+          <h2>Where these settings apply</h2><p class="sub">Global settings apply to every page. Pick a page to change only what's different there; everything else keeps following global.</p>
+          <div class="scopes" id="scopes" role="group" aria-label="Settings for"></div>
+          <p class="help" id="scopeHelp"></p>
+        </div>
+        <div class="card mt">
           <h2>Colours</h2><p class="sub">The main colour is used for the header, buttons and your messages.</p>
-          <div class="field">
+          <div class="field" data-k="brand">
             <label class="f" for="apBrandHex">Main colour</label>
             <div class="color"><input type="color" id="apBrand" aria-label="Pick main colour"><input type="text" id="apBrandHex" maxlength="7" spellcheck="false"></div>
             <div class="swatches" id="presets"></div>
             <div class="contrast" id="contrast"></div>
           </div>
-          <div class="field" style="margin:0">
+          <div class="field" style="margin:0" data-k="brandDark autoDark">
             <label class="f" for="apDarkHex">Dark shade</label>
             <div class="color"><input type="color" id="apDark" aria-label="Pick dark shade"><input type="text" id="apDarkHex" maxlength="7" spellcheck="false"></div>
             <label class="check" style="margin-top:8px"><input type="checkbox" id="apAutoDark" checked> Work it out from the main colour</label>
           </div>
         </div>
-        <div class="card mt">
+        <div class="card mt" data-k="flow askAfter">
           <h2>Chat flow</h2><p class="sub">When the assistant asks for the visitor's details.</p>
           <div class="steps" id="apFlow">
             <label class="step" style="cursor:pointer"><input type="radio" name="flow" value="details" style="accent-color:var(--brand)"><div><b>Flow 1 · Details first</b><span class="d">Phone, code, name, email, qualification and programme before any questions. Every chat becomes a lead.</span></div></label>
@@ -387,25 +406,25 @@
         </div>
         <div class="card mt">
           <h2>Layout and motion</h2>
-          <div class="toggle-row" style="padding-top:12px"><div><b>Position</b><span class="d">Where the chat button sits on the page.</span></div><div class="seg" id="apSide"><button data-v="left">Left</button><button data-v="right">Right</button></div></div>
-          <div class="toggle-row"><div><b>Blur the page behind the chat</b><span class="d">Keeps attention on the conversation while it's open.</span></div><label class="switch"><input type="checkbox" id="apBlur"><span></span></label></div>
-          <div class="toggle-row"><div><b>Ping sound</b><span class="d">A soft chime when a reply arrives while the visitor looked away, after a slow answer, or when the greeting comes back. Visitors can mute it in the chat header.</span></div><label class="switch"><input type="checkbox" id="apSound"><span></span></label></div>
-          <div class="toggle-row"><div><b>Counsellor poses</b><span class="d">She changes pose at each step, and on the chat button while it's closed.</span></div><label class="switch"><input type="checkbox" id="apPoses"><span></span></label></div>
+          <div class="toggle-row" data-k="side" style="padding-top:12px"><div><b>Position</b><span class="d">Where the chat button sits on the page.</span></div><div class="seg" id="apSide"><button data-v="left">Left</button><button data-v="right">Right</button></div></div>
+          <div class="toggle-row" data-k="blur"><div><b>Blur the page behind the chat</b><span class="d">Keeps attention on the conversation while it's open.</span></div><label class="switch"><input type="checkbox" id="apBlur"><span></span></label></div>
+          <div class="toggle-row" data-k="sound"><div><b>Ping sound</b><span class="d">A soft chime when a reply arrives while the visitor looked away, after a slow answer, or when the greeting comes back. Visitors can mute it in the chat header.</span></div><label class="switch"><input type="checkbox" id="apSound"><span></span></label></div>
+          <div class="toggle-row" data-k="poses"><div><b>Counsellor poses</b><span class="d">She changes pose at each step, and on the chat button while it's closed.</span></div><label class="switch"><input type="checkbox" id="apPoses"><span></span></label></div>
         </div>
         <div class="card mt">
           <h2>Wording</h2>
-          <div class="field"><label class="f" for="apName">Assistant name</label><input type="text" id="apName" maxlength="40"></div>
-          <div class="field"><label class="f" for="apHelloTitle">Greeting bubble: title</label><input type="text" id="apHelloTitle" maxlength="60"><p class="help">{programme} becomes the programme of the page, for example Online MBA.</p></div>
-          <div class="field"><label class="f" for="apHelloText">Greeting bubble: text</label><input type="text" id="apHelloText" maxlength="90"></div>
+          <div class="field" data-k="name"><label class="f" for="apName">Assistant name</label><input type="text" id="apName" maxlength="40"></div>
+          <div class="field" data-k="helloTitle"><label class="f" for="apHelloTitle">Greeting bubble: title</label><input type="text" id="apHelloTitle" maxlength="60"><p class="help">{programme} becomes the programme of the page, for example Online MBA.</p></div>
+          <div class="field" data-k="helloText"><label class="f" for="apHelloText">Greeting bubble: text</label><input type="text" id="apHelloText" maxlength="90"></div>
           <div class="row2">
-            <div class="field"><label class="f" for="apWelcomeTitle">Welcome headline</label><input type="text" id="apWelcomeTitle" maxlength="30"></div>
-            <div class="field"><label class="f" for="apWelcomeText">Welcome text</label><input type="text" id="apWelcomeText" maxlength="70"></div>
+            <div class="field" data-k="welcomeTitle"><label class="f" for="apWelcomeTitle">Welcome headline</label><input type="text" id="apWelcomeTitle" maxlength="30"></div>
+            <div class="field" data-k="welcomeText"><label class="f" for="apWelcomeText">Welcome text</label><input type="text" id="apWelcomeText" maxlength="70"></div>
           </div>
         </div>
         <div class="card mt">
           <h2>After the lead is created</h2>
-          <div class="field"><label class="f" for="apPortal">Admission portal link</label><input type="url" id="apPortal"></div>
-          <div class="field" style="margin:0"><label class="f" for="apMins">Counsellor calls back within (minutes)</label><input type="number" id="apMins" min="1" max="120"><p class="help">Shown when someone asks to talk to a counsellor. Promise only what the team can do.</p></div>
+          <div class="field" data-k="portal"><label class="f" for="apPortal">Admission portal link</label><input type="url" id="apPortal"></div>
+          <div class="field" data-k="callbackMins" style="margin:0"><label class="f" for="apMins">Counsellor calls back within (minutes)</label><input type="number" id="apMins" min="1" max="120"><p class="help">Shown when someone asks to talk to a counsellor. Promise only what the team can do.</p></div>
         </div>
       </div>
       <div class="sticky">
@@ -782,13 +801,42 @@ $('#prReset').onclick = () => { PR = structuredClone(PR_DEFAULT); drawPrinciples
 /* ================================================================ Appearance */
 const CFG_DEFAULT = { brand: '#9f1c34', brandDark: '#7d1428', name: 'Admissions assistant', helloTitle: 'Questions about {programme}?', helloText: 'I can help with fees, eligibility and admission.',
   welcomeTitle: 'Hi there!', welcomeText: 'Let’s find the online degree that fits you.', side: 'right', blur: true, poses: true, callbackMins: 5, portal: 'https://admission-portal.dypatiledu.com/', autoDark: true, flow: 'details', askAfter: 3, sound: true };
-let AP = { ...CFG_DEFAULT, ...load(CFG_KEY, {}) };
+// Two layers: global settings for every page, and per-page overrides that win where set.
+const PAGE_LIST = [['BCA', 'Online BCA'], ['BBA', 'Online BBA'], ['MBA', 'Online MBA'], ['MCA', 'Online MCA'], ['MBAP', 'Online MBA Plus'], ['BBAP', 'Online BBA Plus']];
+const stored = load(CFG_KEY, {});
+let G = { ...CFG_DEFAULT, ...stored }; delete G.pages;
+let PAGES = stored.pages && typeof stored.pages === 'object' ? stored.pages : {};
+let scope = 'global', AP = G;
+const view = () => scope === 'global' ? G : { ...G, ...(PAGES[scope] || {}) };
+const target = () => scope === 'global' ? G : (PAGES[scope] = PAGES[scope] || {});
 const PRESETS = [['#9f1c34', 'D Y Patil maroon'], ['#1f3a8a', 'Navy'], ['#0f766e', 'Teal'], ['#6b21a8', 'Purple'], ['#c2410c', 'Burnt orange'], ['#1f1f23', 'Charcoal']];
 const HEX = /^#[0-9a-f]{6}$/i;
 function darken(hex, k = .22) { const n = parseInt(hex.slice(1), 16), c = [n >> 16, n >> 8 & 255, n & 255].map(v => Math.round(v * (1 - k))); return '#' + c.map(v => v.toString(16).padStart(2, '0')).join(''); }
 function lum(hex) { const n = parseInt(hex.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255].map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0); }
 const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
+function drawScopes() {
+  const n = k => Object.keys(PAGES[k] || {}).length;
+  $('#scopes').innerHTML = `<button data-s="global" aria-pressed="${scope === 'global'}">Global, all pages</button><span class="sep"></span>` +
+    PAGE_LIST.map(([k, l]) => `<button data-s="${k}" aria-pressed="${scope === k}">${l}${n(k) ? `<span class="n" title="${n(k)} overridden">${n(k)}</span>` : ''}</button>`).join('');
+  const name = (PAGE_LIST.find(p => p[0] === scope) || [, ''])[1];
+  $('#scopeHelp').innerHTML = scope === 'global'
+    ? `Editing global settings. ${PAGE_LIST.filter(([k]) => n(k)).length ? `Pages with their own settings keep them: ${PAGE_LIST.filter(([k]) => n(k)).map(p => p[1]).join(', ')}.` : 'No page has its own settings yet.'}`
+    : `Editing the <b>${name}</b> page. Change a setting to override it here only. ${n(scope) ? `<button class="btn ghost" id="clearPage" style="padding:0;text-decoration:underline">Use global for everything</button>` : ''}`;
+  $('#tab-appearance').classList.toggle('scope-page', scope !== 'global');
+  $('#tab-appearance h1').dataset.scope = name;
+  // Mark each setting: overridden here, or following global
+  $$('#tab-appearance [data-k]').forEach(c => {
+    const keys = c.dataset.k.split(' '), set = scope !== 'global' && keys.some(k => PAGES[scope] && k in PAGES[scope]);
+    c.classList.toggle('ovr', set);
+    let tag = c.querySelector(':scope .otag');
+    if (scope === 'global') { tag && tag.remove(); return; }
+    if (!tag) { tag = document.createElement('span'); tag.className = 'otag'; (c.querySelector(':scope > label.f, :scope > div > b, :scope > h2')).after(tag); }
+    tag.className = 'otag ' + (set ? 'set' : 'inh');
+    tag.innerHTML = set ? `Set for this page <button data-unset="${c.dataset.k}">Use global</button>` : 'Same as global';
+  });
+}
 function drawAppearance() {
+  AP = view();
   $('#apBrand').value = $('#apBrandHex').value = AP.brand; $('#apDark').value = $('#apDarkHex').value = AP.brandDark;
   $('#apAutoDark').checked = AP.autoDark !== false; $('#apDark').disabled = $('#apDarkHex').disabled = $('#apAutoDark').checked;
   $('#presets').innerHTML = PRESETS.map(([h, n]) => `<button style="background:${h}" data-c="${h}" title="${n}" aria-label="${n}" aria-pressed="${h.toLowerCase() === AP.brand.toLowerCase()}"></button>`).join('');
@@ -799,38 +847,61 @@ function drawAppearance() {
   [['apName', 'name'], ['apHelloTitle', 'helloTitle'], ['apHelloText', 'helloText'], ['apWelcomeTitle', 'welcomeTitle'], ['apWelcomeText', 'welcomeText'], ['apPortal', 'portal'], ['apMins', 'callbackMins']].forEach(([i, k]) => { if (document.activeElement.id !== i) $('#' + i).value = AP[k]; });
   const r = ratio(AP.brand, '#ffffff'), okc = r >= 4.5;
   $('#contrast').innerHTML = `<span class="chip" style="background:${AP.brand}">White text</span><span class="${okc ? 'pill ok' : 'pill bad'}">${okc ? I.check : I.info}${r.toFixed(1)}:1 ${okc ? 'Easy to read' : 'Too light for white text. Pick a darker colour.'}</span>`;
-  document.documentElement.style.setProperty('--brand', AP.brand);
+  document.documentElement.style.setProperty('--brand', G.brand); // the admin keeps the global colour
   sendPreview();
 }
-function setAP(k, v) { AP[k] = v; if (k === 'brand' && AP.autoDark !== false) AP.brandDark = darken(v); drawAppearance(); }
+function setAP(k, v) { const t = target(); t[k] = v; if (k === 'brand' && view().autoDark !== false) t.brandDark = darken(v); drawAppearance(); drawScopes(); }
 $('#apBrand').addEventListener('input', e => setAP('brand', e.target.value));
 $('#apBrandHex').addEventListener('input', e => { const v = e.target.value.trim(); if (HEX.test(v)) setAP('brand', v.toLowerCase()); });
 $('#apDark').addEventListener('input', e => setAP('brandDark', e.target.value));
 $('#apDarkHex').addEventListener('input', e => { const v = e.target.value.trim(); if (HEX.test(v)) setAP('brandDark', v.toLowerCase()); });
-$('#apAutoDark').addEventListener('change', e => { AP.autoDark = e.target.checked; if (e.target.checked) AP.brandDark = darken(AP.brand); drawAppearance(); });
+$('#apAutoDark').addEventListener('change', e => { const t = target(); t.autoDark = e.target.checked; if (e.target.checked) t.brandDark = darken(view().brand); drawAppearance(); drawScopes(); });
 $('#presets').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) setAP('brand', b.dataset.c); });
 $('#apSide').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setAP('side', b.dataset.v); });
 $('#apBlur').addEventListener('change', e => setAP('blur', e.target.checked));
 $('#apPoses').addEventListener('change', e => setAP('poses', e.target.checked));
 $('#apSound').addEventListener('change', e => setAP('sound', e.target.checked));
-$('#apFlow').addEventListener('change', e => { setAP('flow', e.target.value); $('#pv').src = 'index.html?preview=1&t=' + Date.now(); });
+$('#apFlow').addEventListener('change', e => { setAP('flow', e.target.value); reloadPreview(); });
 $('#apAfter').addEventListener('input', e => setAP('askAfter', Math.max(1, Math.min(10, +e.target.value || 3))));
 [['apName', 'name'], ['apHelloTitle', 'helloTitle'], ['apHelloText', 'helloText'], ['apWelcomeTitle', 'welcomeTitle'], ['apWelcomeText', 'welcomeText'], ['apPortal', 'portal'], ['apMins', 'callbackMins']].forEach(([i, k]) =>
   $('#' + i).addEventListener('input', e => setAP(k, k === 'callbackMins' ? Math.max(1, Math.min(120, +e.target.value || 5)) : e.target.value)));
-function cleanCfg() {
-  const c = { ...AP };
+const TEXT_KEYS = ['name', 'helloTitle', 'helloText', 'welcomeTitle', 'welcomeText'];
+function cleanCfg(withPages = true) {
+  const c = { ...G };
   if (!/^https:\/\//.test(c.portal)) c.portal = CFG_DEFAULT.portal;
-  ['name', 'helloTitle', 'helloText', 'welcomeTitle', 'welcomeText'].forEach(k => { if (!String(c[k]).trim()) c[k] = CFG_DEFAULT[k]; });
+  TEXT_KEYS.forEach(k => { if (!String(c[k]).trim()) c[k] = CFG_DEFAULT[k]; });
+  if (!withPages) return c;
+  const pages = {};
+  Object.entries(PAGES).forEach(([k, o]) => {
+    const x = { ...o };
+    if ('portal' in x && !/^https:\/\//.test(x.portal)) delete x.portal;
+    TEXT_KEYS.forEach(t => { if (t in x && !String(x[t]).trim()) delete x[t]; });
+    if (Object.keys(x).length) pages[k] = x;
+  });
+  c.pages = pages;
   return c;
 }
-function sendPreview() { const f = $('#pv'); if (f.contentWindow) f.contentWindow.postMessage({ type: 'dyp-config', cfg: cleanCfg() }, location.origin); }
+// The preview shows the page being edited; global shows a page with no overrides applied.
+function sendPreview() { const f = $('#pv'); if (f.contentWindow) f.contentWindow.postMessage({ type: 'dyp-config', cfg: scope === 'global' ? cleanCfg(false) : cleanCfg() }, location.origin); }
+function reloadPreview() { $('#pv').src = `index.html?preview=1${scope === 'global' ? '' : '&page=' + scope}&t=${Date.now()}`; }
+$('#scopes').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b || b.dataset.s === scope) return; scope = b.dataset.s; drawAppearance(); drawScopes(); reloadPreview(); });
+$('#tab-appearance').addEventListener('click', e => {
+  const u = e.target.closest('[data-unset]');
+  if (u && PAGES[scope]) { u.dataset.unset.split(' ').forEach(k => delete PAGES[scope][k]); if (!Object.keys(PAGES[scope]).length) delete PAGES[scope]; drawAppearance(); drawScopes(); if (u.dataset.unset.includes('flow')) reloadPreview(); }
+  if (e.target.closest('#clearPage')) { delete PAGES[scope]; drawAppearance(); drawScopes(); reloadPreview(); toast('This page follows global settings again.'); }
+});
 $('#pv').addEventListener('load', sendPreview);
 $('#apPublish').onclick = () => {
-  if (ratio(AP.brand, '#ffffff') < 3) return toast('That colour is too light for white text. Pick a darker one first.');
+  const light = [['Global', G.brand], ...PAGE_LIST.filter(([k]) => PAGES[k] && PAGES[k].brand).map(([k, l]) => [l, PAGES[k].brand])].find(([, c]) => ratio(c, '#ffffff') < 3);
+  if (light) return toast(`${light[0]}: that colour is too light for white text. Pick a darker one first.`);
   save(CFG_KEY, cleanCfg()); const s = $('#apSaved'); s.hidden = false; clearTimeout(s.t); s.t = setTimeout(() => { s.hidden = true; }, 2500);
   toast('Published. The chat in this browser now uses these settings.');
 };
-$('#apReset').onclick = () => { AP = { ...CFG_DEFAULT }; drawAppearance(); toast('Defaults restored. Publish to make them live.'); };
+$('#apReset').onclick = () => {
+  if (scope === 'global') { G = { ...CFG_DEFAULT }; toast('Global defaults restored. Page settings are kept. Publish to make it live.'); }
+  else { delete PAGES[scope]; toast('This page follows global settings again. Publish to make it live.'); reloadPreview(); }
+  drawAppearance(); drawScopes();
+};
 // Preview: the real chat page, scaled to fit
 let pvMode = 'desk';
 function fitPreview() {
@@ -842,11 +913,11 @@ function fitPreview() {
   wrap.style.height = fh * k + 'px';
 }
 $('#pvMode').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; pvMode = b.dataset.v; $$('#pvMode button').forEach(x => x.setAttribute('aria-pressed', x === b)); fitPreview(); });
-$('#pvReload').onclick = () => { $('#pv').src = 'index.html?preview=1&t=' + Date.now(); };
+$('#pvReload').onclick = reloadPreview;
 addEventListener('resize', () => { if (!$('#tab-appearance').hidden) fitPreview(); });
 
 /* ---------------- Start ---------------- */
-icons(); drawPrinciples(); drawAppearance(); showTab();
+icons(); drawPrinciples(); drawAppearance(); drawScopes(); showTab();
 </script>
 </body>
 </html>

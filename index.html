@@ -343,7 +343,7 @@
     </select>
   </label>
   <label class="hint">Flow
-    <select id="flowSel" aria-label="Chat flow"><option value="details">1 · Details first</option><option value="questions">2 · Questions first</option></select>
+    <select id="flowSel" aria-label="Chat flow"><option value="">As set in admin</option><option value="details">1 · Details first</option><option value="questions">2 · Questions first</option></select>
   </label>
   <label class="hint"><input type="checkbox" id="knownT"><span class="toggle"></span>Returning visitor</label>
   <span class="spacer"></span>
@@ -512,17 +512,19 @@ const CFG_KEY = 'dyp-admin-config', EV_KEY = 'dyp-admin-events', PREVIEW = /[?&]
 const CFG_DEFAULT = { brand: '#9f1c34', brandDark: '#7d1428', name: 'Admissions assistant', helloTitle: 'Questions about {programme}?', helloText: 'I can help with fees, eligibility and admission.',
   welcomeTitle: 'Hi there!', welcomeText: 'Let’s find the online degree that fits you.', side: 'right', blur: true, poses: true, callbackMins: 5, portal: 'https://admission-portal.dypatiledu.com/', flow: 'details', askAfter: 3, sound: true };
 const readCfg = () => { try { return { ...CFG_DEFAULT, ...JSON.parse(localStorage.getItem(CFG_KEY) || '{}') }; } catch { return { ...CFG_DEFAULT }; } };
-let CFG = readCfg();
+let RAW_CFG = readCfg(), CFG = RAW_CFG;
 const HEX = /^#[0-9a-f]{6}$/i;
+// Global settings, then the current page's overrides on top.
 function applyConfig(c) {
-  CFG = { ...CFG_DEFAULT, ...c };
+  RAW_CFG = c || {};
+  const page = $('#pageSel') && $('#pageSel').value, pages = RAW_CFG.pages && typeof RAW_CFG.pages === 'object' ? RAW_CFG.pages : {};
+  CFG = { ...CFG_DEFAULT, ...RAW_CFG, ...(pages[page] || {}) }; delete CFG.pages;
   const root = document.documentElement.style;
   if (HEX.test(CFG.brand)) { root.setProperty('--brand', CFG.brand); root.setProperty('--brand-tint', `color-mix(in srgb, ${CFG.brand} 8%, #fff)`); }
   if (HEX.test(CFG.brandDark)) root.setProperty('--brand-dark', CFG.brandDark);
   document.body.classList.toggle('cfg-left', CFG.side === 'left');
   document.body.classList.toggle('cfg-noblur', !CFG.blur);
   if ($('#soundBtn')) $('#soundBtn').hidden = !CFG.sound;
-  if ($('#flowSel')) $('#flowSel').value = CFG.flow === 'questions' ? 'questions' : 'details';
   document.querySelectorAll('.p-head .t b').forEach(b => { b.textContent = CFG.name; });
   document.querySelectorAll('.by[data-by="bot"] b').forEach(b => { b.textContent = CFG.name; });
   if (typeof scheduleHello === 'function' && $('#hello') && !$('#hello').hidden) fillHello();
@@ -541,6 +543,8 @@ function logEvent(event, data) {
 }
 addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.type === 'dyp-config') applyConfig(e.data.cfg); });
 addEventListener('storage', e => { if (e.key === CFG_KEY) applyConfig(readCfg()); });
+// The admin preview can open a given page
+if (PREVIEW) { const pg = new URLSearchParams(location.search).get('page'); if (pg && $('#pageSel').querySelector(`option[value="${pg.replace(/\W/g, '')}"]`)) $('#pageSel').value = pg; }
 
 function freshState() {
   return { program: $('#pageSel').value, trigger: null, opened: false, lead: null, qual: null, pct12: null, pct10ok: null, eligible: null,
@@ -1345,7 +1349,7 @@ function applyPage() {
 }
 function reset() {
   dockForm(); stream.innerHTML = ''; crmBox().innerHTML = '<div style="color:#888">No events yet. Open the chat to start.</div>';
-  CFG.flow = $('#flowSel').value;
+  applyConfig(RAW_CFG); if ($('#flowSel').value) CFG.flow = $('#flowSel').value;
   S = freshState(); setAsk(null); $('#panel').classList.remove('big'); SID = Math.random().toString(36).slice(2, 10);
   clearTimeout(poseTimer); lastPose = null; delete $('#panel').dataset.pose; $('.p-head .av').innerHTML = I.avatarFace;
   if ($('#knownT').checked) { S.lead = { id: 'L-482913', name: 'Riya Sharma', phone: '9876502168', qualification: P().elig.needsGrad ? QUALS[3] : QUALS[0] }; S.qual = P().elig.needsGrad ? 'Graduate' : '12th'; S.pct12 = 'Above 60%'; S.eligible = true; }
