@@ -36,7 +36,8 @@
   .demo-bar label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
   .demo-bar select { background: #2c2c33; color: #fff; border: 1px solid #44444d; border-radius: 6px; padding: 3px 6px; font-size: 12px; }
   .demo-bar button { background: #2c2c33; color: #fff; border: 1px solid #44444d; border-radius: 6px; padding: 4px 10px; font-size: 12px; }
-  .demo-bar button:hover { background: #3a3a43; }
+  .demo-bar button:hover, .demo-bar a.adm:hover { background: #3a3a43; }
+  .demo-bar a.adm { background: #2c2c33; color: #fff; border: 1px solid #44444d; border-radius: 6px; padding: 4px 10px; font-size: 12px; text-decoration: none; }
   .demo-bar .spacer { flex: 1; }
   .toggle { position: relative; width: 30px; height: 17px; background: #55555f; border-radius: 99px; transition: .2s; }
   .toggle::after { content: ""; position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: 50%; background: #fff; transition: .2s; }
@@ -91,6 +92,12 @@
   /* ---------- Chat panel ---------- */
   .panel { position: fixed; right: 22px; bottom: 22px; z-index: 55; width: 392px; height: min(680px, calc(100vh - 90px)); background: var(--bg); border-radius: 20px;
     box-shadow: 0 24px 60px rgba(20,20,30,.28); display: flex; flex-direction: column; overflow: hidden; animation: pop .25s ease; }
+  /* Set from the admin panel (admin.html) */
+  body.cfg-left .launcher, body.cfg-left .panel { right: auto; left: 22px; }
+  body.cfg-left .hello { right: auto; left: 118px; border-radius: 18px 18px 18px 4px; transform-origin: 0 80%; }
+  body.cfg-noblur .scrim { display: none; }
+  body.preview .demo-bar, body.preview .crm { display: none !important; }
+  @media (max-width: 520px) { body.cfg-left .launcher { left: 14px; } body.cfg-left .hello { left: 108px; } body.cfg-left .panel { left: 0; } }
   .scrim { position: fixed; inset: 0; z-index: 54; background: rgba(24,10,16,.28); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); opacity: 0; pointer-events: none; transition: opacity .25s ease; }
   body:has(#panel:not([hidden])) .scrim { opacity: 1; pointer-events: auto; }
   @media (prefers-reduced-motion: reduce) { .scrim { transition: none; } }
@@ -290,7 +297,7 @@
   .composer form.otp-step input { position: absolute; inset: 0; width: 100%; opacity: 0; font-size: 16px; }
   .otp-boxes i { width: 54px; height: 56px; border-radius: 14px; border: 1.5px solid #a99a9e; background: #fff; display: grid; place-items: center; font: 600 22px Poppins, system-ui, sans-serif; color: var(--ink); transition: border-color .15s, box-shadow .15s; }
   .otp-boxes i.full { border-color: var(--ink); }
-  .otp-step:focus-within .otp-boxes i.on { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(159,28,52,.14); }
+  .otp-step:focus-within .otp-boxes i.on { border-color: var(--brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 14%, transparent); }
   .otp-step:focus-within .otp-boxes i.on:empty::after { content: ""; width: 2px; height: 24px; background: var(--brand); animation: caret 1.1s steps(1) infinite; }
   .otp-step.bad .otp-boxes { animation: shake .35s; }
   .otp-step.bad .otp-boxes i { border-color: #c0262d; }
@@ -340,6 +347,7 @@
   <span class="hint tip" style="opacity:.7">Test OTP: any 4 digits · 1111 = wrong code</span>
   <span class="hint tip" style="opacity:.7" id="engine"></span>
   <button id="crmBtn" class="hint">CRM events</button>
+  <a class="adm" href="admin.html" target="_blank" rel="noopener">Admin</a>
   <button id="resetBtn">Reset</button>
 </div>
 
@@ -492,6 +500,40 @@ const stream = $('#stream');
 const PROGRAM_ORDER = ['MBA', 'BBA', 'BCA', 'MCA', 'MBAP', 'BBAP', 'MCAP', 'BCAP'];
 const QUALS = ['12th/ Higher Secondary', 'Pursuing Diploma / Bachelor’s', 'Completed Diploma / Polytechnic', 'Graduate (Bachelor’s)', 'Postgraduate (Master’s)'];
 let S;
+/* ---------------- Admin panel settings and demo stats ---------------- */
+// admin.html saves settings in this browser; its live preview sends them by message.
+const CFG_KEY = 'dyp-admin-config', EV_KEY = 'dyp-admin-events', PREVIEW = /[?&]preview=1/.test(location.search);
+const CFG_DEFAULT = { brand: '#9f1c34', brandDark: '#7d1428', name: 'Admissions assistant', helloTitle: 'Questions about {programme}?', helloText: 'I can help with fees, eligibility and admission.',
+  welcomeTitle: 'Hi there!', welcomeText: 'Let’s find the online degree that fits you.', side: 'right', blur: true, poses: true, callbackMins: 5, portal: 'https://admission-portal.dypatiledu.com/' };
+const readCfg = () => { try { return { ...CFG_DEFAULT, ...JSON.parse(localStorage.getItem(CFG_KEY) || '{}') }; } catch { return { ...CFG_DEFAULT }; } };
+let CFG = readCfg();
+const HEX = /^#[0-9a-f]{6}$/i;
+function applyConfig(c) {
+  CFG = { ...CFG_DEFAULT, ...c };
+  const root = document.documentElement.style;
+  if (HEX.test(CFG.brand)) { root.setProperty('--brand', CFG.brand); root.setProperty('--brand-tint', `color-mix(in srgb, ${CFG.brand} 8%, #fff)`); }
+  if (HEX.test(CFG.brandDark)) root.setProperty('--brand-dark', CFG.brandDark);
+  document.body.classList.toggle('cfg-left', CFG.side === 'left');
+  document.body.classList.toggle('cfg-noblur', !CFG.blur);
+  document.querySelectorAll('.p-head .t b').forEach(b => { b.textContent = CFG.name; });
+  document.querySelectorAll('.by[data-by="bot"] b').forEach(b => { b.textContent = CFG.name; });
+  if (typeof scheduleHello === 'function' && $('#hello') && !$('#hello').hidden) fillHello();
+  if (typeof idlePoses === 'function') idlePoses();
+}
+// Only what the dashboard counts: event names, programme and question text. No name, phone or email.
+let SID = Math.random().toString(36).slice(2, 10);
+function logEvent(event, data) {
+  if (PREVIEW) return;
+  try {
+    const list = JSON.parse(localStorage.getItem(EV_KEY) || '[]');
+    const f = ['name', 'email', 'highest_qualification'].find(k => k in data);
+    list.push({ t: Date.now(), s: SID, e: event, p: S && S.program, f, q: data.question ? String(data.question).slice(0, 140) : undefined, o: data.open || undefined, i: data.intent });
+    localStorage.setItem(EV_KEY, JSON.stringify(list.slice(-3000)));
+  } catch {}
+}
+addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.type === 'dyp-config') applyConfig(e.data.cfg); });
+addEventListener('storage', e => { if (e.key === CFG_KEY) applyConfig(readCfg()); });
+
 function freshState() {
   return { program: $('#pageSel').value, trigger: null, opened: false, lead: null, qual: null, pct12: null, pct10ok: null, eligible: null,
     intents: [], unanswered: [], ask: null, draft: {}, chat: [] };
@@ -504,6 +546,7 @@ const P = () => PROGRAMS[S.program];
 const INNER = (() => { try { return window !== window.parent && !!window.parent.document.getElementById('phoneFrame'); } catch { return false; } })();
 const crmBox = () => (INNER ? window.parent.document : document).querySelector('#crmEv');
 function crm(event, data = {}) {
+  logEvent(event, data);
   const box = crmBox();
   if (box.firstElementChild && box.firstElementChild.style.color) box.innerHTML = '';
   const payload = { event, program: S.program, page: PROGRAMS[$('#pageSel').value].path, trigger: S.trigger, ...data };
@@ -538,7 +581,7 @@ function freezeChips() { stream.querySelectorAll('.chips:not(.used)').forEach(c 
 function byline(who) {
   const last = [...stream.children].reverse().find(n => n.dataset.by);
   if (last && last.dataset.by === who) return;
-  const n = add(el(`<div class="by"><span class="mini">${I.avatarStill}</span><b>Admissions assistant</b></div>`));
+  const n = add(el(`<div class="by" data-by="bot"><span class="mini">${I.avatarStill}</span><b>${esc(CFG.name)}</b></div>`));
   n.dataset.by = who;
 }
 async function bot(html, { delay = 650 } = {}) {
@@ -556,7 +599,7 @@ let posesLoaded;
 function preloadPoses() { if (posesLoaded) return; posesLoaded = true; POSES.forEach(n => { new Image().src = poseSrc(n); }); }
 function welcome(title, text) {
   preloadPoses();
-  add(el(`<div class="welcome" data-pose="wave"><div><h2>${title}</h2><p>${text}</p></div><span><img src="${poseSrc('wave')}" alt="" draggable="false"></span></div>`));
+  add(el(`<div class="welcome" data-pose="wave"><div><h2>${title}</h2><p>${text}</p></div><span>${CFG.poses ? `<img src="${poseSrc('wave')}" alt="" draggable="false">` : I.avatarBody}</span></div>`));
 }
 // The counsellor reacts to each step with her own drawn pose. The headline is decorative: the chat bubble says the same thing.
 let poseTimer;
@@ -566,6 +609,7 @@ function setPoseImg(img, name) {
 }
 function pose(name, title, text, { stay = true } = {}) {
   const w = [...stream.querySelectorAll('.welcome')].pop(); if (!w) return;
+  if (!CFG.poses) { if (title) { w.querySelector('h2').innerHTML = title; w.querySelector('p').innerHTML = text; } w.classList.toggle('stick', stay); if (name !== 'wave') w.classList.add('compact'); return; }
   clearTimeout(poseTimer);
   w.dataset.pose = name; $('#panel').dataset.pose = name;
   setPoseImg(w.querySelector('span img'), name); setPoseImg($('.p-head .av img'), name);
@@ -681,7 +725,7 @@ function setAsk(step) {
   if (a) $('#progress').setAttribute('aria-valuenow', a.n);
 }
 async function startIntro() {
-  crm('intro_started'); welcome('Hi there!', 'Let’s find the online degree that fits you.');
+  crm('intro_started'); welcome(esc(CFG.welcomeTitle), esc(CFG.welcomeText));
   return askPhone('I’m the D Y Patil Online assistant. I can help with fees, eligibility and admission.</p><p>First, what’s your phone number? I’ll text you a 4-digit code to confirm it.', 500);
 }
 /* ---------------- Programme choice ---------------- */
@@ -747,7 +791,7 @@ async function switchProgram(k, how, next) {
 
 async function askPhone(lead, delay) {
   setAsk('phone'); const st = S;
-  poseStep('wave', delay ? 'Hi there!' : 'Let’s try again', delay ? 'Let’s find the online degree that fits you.' : 'Which number should I use?');
+  poseStep('wave', delay ? esc(CFG.welcomeTitle) : 'Let’s try again', delay ? esc(CFG.welcomeText) : 'Which number should I use?');
   await bot(`<p>${lead}</p><p class="note">By continuing, you agree to our privacy policy and to hear from us about admissions by call, SMS, WhatsApp or email.</p>`, { delay });
   placeField(st, 'phone');
 }
@@ -1011,7 +1055,7 @@ async function topicApprovals() {
 /* ---------------- Apply / lead capture ---------------- */
 // The application itself happens on the university's admission portal, which signs people in with an OTP
 // on their phone number. The chat has already created the lead, so it sends them there.
-const PORTAL = 'https://admission-portal.dypatiledu.com/';
+const portalUrl = () => /^https:\/\//.test(CFG.portal) ? CFG.portal : CFG_DEFAULT.portal;
 async function applyNow() {
   track('apply');
   crm('application_started', { lead_id: S.lead.id, next_step: 'admission_portal' });
@@ -1021,7 +1065,7 @@ async function applyNow() {
       <li><span class="n">1</span><span>Sign in with <b class="nb">${maskPhone(S.lead.phone)}</b>. We’ll send you a one-time code.</span></li>
       <li><span class="n">2</span><span>Fill in the application form for <b>${esc(P().name)}</b> and upload your documents.</span></li>
       <li><span class="n">3</span><span>Pay the fee to confirm your seat. No-cost EMI is available.</span></li></ul></div>
-    <div class="card-f"><a class="cta" data-a="go" href="${PORTAL}" target="_blank" rel="noopener">Go to the admission portal${I.ext}</a><button class="cta ghost" data-a="docs">Documents needed</button></div>`);
+    <div class="card-f"><a class="cta" data-a="go" href="${esc(portalUrl())}" target="_blank" rel="noopener">Go to the admission portal${I.ext}</a><button class="cta ghost" data-a="docs">Documents needed</button></div>`);
   c.querySelector('[data-a=go]').onclick = () => crm('admission_portal_opened', { lead_id: S.lead.id, program: S.program });
   c.querySelector('[data-a=docs]').onclick = () => { me('Documents needed'); topicDocs(); };
   chips([['Fees & EMI', topicFees, 'rupee'], ['Talk to a counsellor', topicCounsellor, 'phone']]);
@@ -1047,8 +1091,8 @@ async function topicCounsellor() {
   if (S.callback) await bot(`<p>Your request is already in. A counsellor will reach out to you on ${to} shortly.</p>`);
   else {
     S.callback = true;
-    crm('callback_requested', { lead_id: S.lead.id, promised_within_minutes: 5, program: S.program, highest_qualification: S.lead.qualification || S.qual, eligible: S.eligible, topics_viewed: S.intents });
-    await bot(`<p>Sure, ${esc(first())}. A counsellor will reach out to you on ${to} within <b>5 minutes</b>.</p><p>Meanwhile, is there anything else you’d like to know?</p>`);
+    crm('callback_requested', { lead_id: S.lead.id, promised_within_minutes: +CFG.callbackMins || 5, program: S.program, highest_qualification: S.lead.qualification || S.qual, eligible: S.eligible, topics_viewed: S.intents });
+    await bot(`<p>Sure, ${esc(first())}. A counsellor will reach out to you on ${to} within <b>${+CFG.callbackMins || 5} minutes</b>.</p><p>Meanwhile, is there anything else you’d like to know?</p>`);
   }
   menuChips(topicCounsellor);
 }
@@ -1155,7 +1199,7 @@ async function askModel(v, k, hit) {
   row.querySelector('.bubble').innerHTML = answerHtml(res.answer);
   hydrateIcons(row); scroll();
   S.chat.push({ role: 'user', text: v }, { role: 'assistant', text: res.answer });
-  crm('question_answered', { question: v, sources: (res.sources || []).map(s => s.url) });
+  crm('question_answered', { question: v, open: !!res.open, sources: (res.sources || []).map(s => s.url) });
   const next = [];
   if (hit && TOPIC_CHIP.has(hit[1]) && P().fee) { const [label, icon] = TOPIC_CHIP.get(hit[1]); next.push([label, hit[1], icon]); }
   next.push(['Talk to a counsellor', topicCounsellor, 'phone']);
@@ -1171,7 +1215,9 @@ $('#launcher').onclick = () => openChat('launcher_click');
 const IDLE_POSES = ['wave', 'thumbs', 'phone', 'point', 'think', 'mail', 'cheer'];
 let idleTimer, idleN = 0;
 function idlePoses() {
-  const f = $('#launcher .face'); preloadPoses(); clearInterval(idleTimer); idleN = 0;
+  const f = $('#launcher .face'); clearInterval(idleTimer); idleN = 0;
+  if (!CFG.poses) { f.innerHTML = I.avatarLauncher; return; }
+  preloadPoses();
   f.innerHTML = `<img class="lp on" src="${poseSrc(IDLE_POSES[0])}" alt="" draggable="false"><img class="lp" alt="" draggable="false">`;
   idleTimer = setInterval(async () => {
     if (document.hidden || $('#launcher').hidden) return;
@@ -1186,10 +1232,10 @@ idlePoses();
 /* Text box beside the avatar: appears shortly after load, stays until opened or dismissed */
 let helloTimer;
 function hideHello() { clearTimeout(helloTimer); $('#hello').hidden = true; }
+function fillHello() { $('#helloTitle').textContent = CFG.helloTitle.replace(/\{programme\}/g, P().name); $('#helloText').textContent = CFG.helloText; }
 function scheduleHello() {
   hideHello();
-  $('#helloTitle').textContent = `Questions about ${P().name}?`;
-  $('#helloText').textContent = 'I can help with fees, eligibility and admission.';
+  fillHello();
   helloTimer = setTimeout(() => { $('#hello').hidden = false; crm('greeting_shown'); }, 1500);
 }
 $('#helloOpen').onclick = () => openChat('greeting_click');
@@ -1217,7 +1263,7 @@ function applyPage() {
 }
 function reset() {
   dockForm(); stream.innerHTML = ''; crmBox().innerHTML = '<div style="color:#888">No events yet. Open the chat to start.</div>';
-  S = freshState(); setAsk(null); $('#panel').classList.remove('big');
+  S = freshState(); setAsk(null); $('#panel').classList.remove('big'); SID = Math.random().toString(36).slice(2, 10);
   clearTimeout(poseTimer); lastPose = null; delete $('#panel').dataset.pose; $('.p-head .av').innerHTML = I.avatarFace;
   if ($('#knownT').checked) { S.lead = { id: 'L-482913', name: 'Riya Sharma', phone: '9876502168', qualification: P().elig.needsGrad ? QUALS[3] : QUALS[0] }; S.qual = P().elig.needsGrad ? 'Graduate' : '12th'; S.pct12 = 'Above 60%'; S.eligible = true; }
   $('#panel').hidden = true; $('#launcher').hidden = false; showStatus();
@@ -1247,7 +1293,10 @@ $('#resetBtn').onclick = refresh;
 $('#pageSel').onchange = refresh;
 $('#knownT').onchange = refresh;
 if (INNER) document.body.classList.add('inner');
+applyConfig(CFG);
+if (PREVIEW) document.body.classList.add('preview');
 reset();
+if (PREVIEW) setTimeout(() => openChat('preview'), 900);
 // Open straight in mobile view with ?view=mobile
 if (!INNER && window.innerWidth > 860 && new URLSearchParams(location.search).get('view') === 'mobile') setView(true);
 </script>

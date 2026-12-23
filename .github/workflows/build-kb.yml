@@ -8,7 +8,7 @@ on:
     - cron: '30 20 * * 0' # Mondays 02:00 IST
   push:
     branches: [main, llm-answers]
-    paths: [scripts/build-kb.mjs, scripts/sync-vectors.mjs, .github/workflows/build-kb.yml]
+    paths: [scripts/build-kb.mjs, scripts/kb-summary.mjs, scripts/sync-vectors.mjs, .github/workflows/build-kb.yml]
 
 permissions:
   contents: write
@@ -30,6 +30,7 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/build-kb.mjs
+      - run: node scripts/kb-summary.mjs
       - name: Send passages to the Cloudflare search index
         if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
         run: node scripts/sync-vectors.mjs
